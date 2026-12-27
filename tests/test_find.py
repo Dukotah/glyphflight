@@ -185,6 +185,11 @@ def test_terms_go_from_exact_to_broad():
     assert t[0] == "samurai demon" and t[1] == "samurai" and t[-1] == "demon"
 
 
+def test_a_ship_in_a_storm_is_a_shipwreck():
+    assert find.parse_prompt("a sailing ship in a storm").terms[0] == "shipwreck"
+    assert "ship" in find.parse_prompt("a sailing ship in a storm").terms
+
+
 def test_plurals_match():
     assert find.parse_prompt("wolves").terms[0] == "wolves"
     assert find._relevance(art(title="A wolf"), find.parse_prompt("wolves")) > 0.9
@@ -292,7 +297,7 @@ def test_everything_down_gives_nothing_but_notes(monkeypatch):
     def get(*a, **k):
         raise OSError("down")
     monkeypatch.setattr(find, "_get", get)
-    assert find.search("dragon") == []
+    assert find.search("nebula") == []
     assert len(find.notes()) == len(find.SOURCES)
 
 
@@ -302,9 +307,17 @@ def test_a_hanging_source_does_not_hold_up_the_search(monkeypatch):
     monkeypatch.setattr(find, "SEARCH_BUDGET", 1.5)
     monkeypatch.setitem(find.SOURCES, "nasa", lambda t, d: time.sleep(4))
     t = time.monotonic()
-    find.search("dragon", n=2)
+    find.search("moon dragon", n=2)
     assert time.monotonic() - t < 3.5
     assert any("nasa" in n and "time" in n for n in find.notes())
+
+
+def test_nasa_is_asked_only_about_space(monkeypatch):
+    asked = fake_net(monkeypatch)
+    find.search("dragon")
+    assert not any("nasa.gov" in u for u in asked)
+    find.search("a nebula")
+    assert any("nasa.gov" in u for u in asked)
 
 
 def test_search_input():

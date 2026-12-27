@@ -54,7 +54,7 @@ USER_AGENT = "glyphflight/0.1"
 
 SEARCH_BUDGET = 7.5           # seconds for a whole search
 SLOW_EXTRA = 3.5              # more, only when too few pictures have arrived by then
-API_BUDGET = 4.2              # of which this much may go on the sources' replies
+API_BUDGET = 4.5              # of which this much may go on the sources' replies
 PER_SOURCE = 14               # thumbnails looked at from each source
 JSON_CAP = 8 << 20
 THUMB_CAP = 3 << 20
@@ -105,22 +105,24 @@ _lock = threading.Lock()
 
 
 _names: dict[tuple, tuple[float, list]] = {}
+_turns: dict[str, threading.Lock] = {}
 
 
 def _lookup(host, port) -> list:
-    """Addresses of a host, remembered for a minute; one more try if DNS hiccups."""
+    """Addresses of a host, asked for once at a time and remembered for a minute."""
     with _lock:
+        turn = _turns.setdefault(host, threading.Lock())
+    with turn:
         t, found = _names.get((host, port), (0.0, []))
-    if time.monotonic() - t < 60 and found:
-        return found
-    try:
-        found = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
-    except socket.gaierror:
-        time.sleep(0.4)
-        found = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
-    with _lock:
+        if time.monotonic() - t < 60 and found:
+            return found
+        try:
+            found = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+        except socket.gaierror:             # one more try if DNS hiccups
+            time.sleep(0.4)
+            found = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
         _names[host, port] = time.monotonic(), found
-    return found
+        return found
 
 
 def _connect(address, timeout=None, source_address=None, **_):
@@ -390,11 +392,17 @@ _THEMES = {
     "ghost": ["ghost", "phantom", "apparition"], "devil": ["devil", "demon", "lucifer"],
     "mountain": ["mountain", "mountains", "alps"], "sunset": ["sunset", "sunrise"],
     "butterfly": ["butterfly", "butterflies", "moth"], "snake": ["snake", "serpent"],
-    "train": ["train", "locomotive", "railway"], "city": ["city", "cityscape", "street"],
+    "train": ["train", "locomotive", "railway"], "city": ["city", "cityscape", "skyline"],
     "boat": ["boat", "sailboat", "ship"], "temple": ["temple", "pagoda", "shrine"],
     "galaxy": ["galaxy", "spiral galaxy"], "bridge": ["bridge"], "battle": ["battle", "cavalry"],
     "eagle": ["eagle", "hawk", "falcon"], "peacock": ["peacock", "peafowl"],
 }
+# thing + mood -> what the two make together
+_TOGETHER = {(ship, "storm"): ("shipwreck", "storm at sea") for ship in ("ship", "boat", "sailboat", "frigate")}
+_TOGETHER.update({("city", "fire"): ("great fire", "city fire", "conflagration"),
+                  ("town", "fire"): ("great fire", "conflagration"), ("mountain", "fire"): ("volcano", "eruption"),
+                  ("landscape", "snow"): ("winter landscape", "snow landscape"),
+                  ("ship", "fire"): ("burning ship", "naval battle")})
 _ALIASES = {"ships": "ship", "stormy sea": "storm at sea", "stormy ocean": "storm at sea", "ocean storm": "storm at sea",
             "sea storm": "storm at sea", "rough sea": "storm at sea", "rough seas": "storm at sea",
             "stormy seas": "storm at sea", "storm in the ocean": "storm at sea", "storm on the ocean": "storm at sea",
@@ -485,7 +493,7 @@ for _w in sorted(_VOCAB):
 _SPACE = {"nebula", "galaxy", "galaxies", "star", "stars", "space", "moon", "mars", "jupiter",
           "saturn", "venus", "mercury", "neptune", "uranus", "pluto", "planet", "planets", "sun",
           "solar", "earth", "aurora", "comet", "asteroid", "supernova", "astronaut", "rocket",
-          "cosmos", "universe", "orbit", "crater", "eclipse", "hubble", "webb", "apollo", "spacecraft",
+          "cosmos", "universe", "shuttle", "spaceship", "constellation", "meteor", "telescope", "orbit", "crater", "eclipse", "hubble", "webb", "apollo", "spacecraft",
           "hurricane", "milky", "satellite", "cosmic"}
 
 
@@ -709,9 +717,9 @@ def parse_prompt(text: str) -> Prompt:
                 add(" ".join(t), 0.3)
         else:
             ways(things[0] if len(things) == 1 else kept, 1.0)
-    if "storm" in moods and things and _stem(things[0][-1]) in ("ship", "boat", "sailboat", "frigate"):
-        add("shipwreck", 0.95)
-        add("storm at sea", 0.95)
+    for m in moods:                      # a ship in a storm is catalogued as a shipwreck
+        for k, t in enumerate(_TOGETHER.get((_stem(things[0][-1]), m), ()) if things else ()):
+            add(t, 1.06 - k * 0.02)
     if not subject and artist:
         subject = named if artist != "vincent van gogh" else "van gogh"
         add(subject, 1.0)
@@ -1026,20 +1034,28 @@ def _commons(terms, deadline):
               "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 330,
               "iiextmetadatafilter": "LicenseShortName|License|LicenseUrl|Restrictions|NonFree|ObjectName|"
                                      "Artist|DateTimeOriginal|Attribution|Credit|Categories|ImageDescription"}
-    arts, busy = [], 0
-    for q in terms[:2]:
+    def ask(q):
         params["gsrsearch"] = f"{q} painting hastemplate:Artwork filetype:bitmap"
-        d = _json("https://commons.wikimedia.org/w/api.php", params, deadline)
-        if "too-busy" in str((d.get("error") or {}).get("code")) and not busy:
-            busy = 1                # often busy for just a moment: one more try
-            time.sleep(1)
+        for pause in (1, 0):
             d = _json("https://commons.wikimedia.org/w/api.php", params, deadline)
-        if "error" in d:
-            if arts:
+            if "error" not in d:
+                return parse_commons(d)
+            if "too-busy" not in str(d["error"].get("code")):
                 break
-            raise OSError("commons: " + _clean(d["error"].get("info"), 120))
-        arts += parse_commons(d)
-        if len(arts) >= 6:
+            time.sleep(pause)       # often busy for just a moment: one more try
+        raise OSError("commons: " + _clean(d["error"].get("info"), 120))
+
+    # With a mood, the whole phrase goes first: "tiger snow", then "tiger".
+    whole = terms[1:2] if len(terms) > 1 and terms[1].startswith(terms[0] + " ") else []
+    arts: list[Art] = []
+    for i, q in enumerate([*whole, terms[0], *terms[1:2]][:2]):
+        try:
+            arts += ask(q)
+        except (OSError, http.client.HTTPException):
+            if not arts:
+                raise
+            break
+        if len(arts) >= 6 and i >= len(whole):
             break
     return arts
 
@@ -1051,8 +1067,8 @@ SOURCES = {"cleveland": _cleveland, "chicago": _chicago, "met": _met,
 def _art(id, source, title, artist, year, lic, page, image, w, h, thumb, credit, kind, text) -> Art:
     title, artist, year = _clean(title, 160) or "Untitled", _clean(artist, 80), _clean(year, 40)
     credit = _clean(credit, 160)
-    line = ", ".join(filter(None, [title, artist, year])) + ". " + source
-    if credit and _plain(credit) not in _plain(line):
+    line = ", ".join(t.rstrip(". ") for t in (title, artist, year) if t) + ". " + source
+    if credit and "http" not in credit and _plain(credit) not in _plain(line):
         line += f", {credit}"
     return Art(re.sub(r"[^\w.-]", "_", str(id))[:80], source, title, artist, year, lic[0], lic[1],
                str(page or ""), str(image), _int(w), _int(h), str(thumb),
@@ -1069,7 +1085,7 @@ _DULL = re.compile(
     r"satire|fragment|textile|\bverso\b|sheet of|portrait of|bust of|graph\b|chart\b|"
     r"artist.?s? concept|test\b|logo|engineer|workers?\b|briefing|ceremony|launch pad|team\b|surgeon|"
     r"daoyin|acupunct|exercises|astrolog|moxibust|herbal|pharmac|medic|"
-    r"x.?ray|radiograph|reflectogram|\bdetails?\b|building|hospital|\w+ views\b|various|coat of arms|surimono|snuff|\bjar\b|\bvase\b|\bbowl\b|calendar")
+    r"x.?ray|radiograph|reflectogram|\bdetails?\b|building|hospital|collage|montage|(three|four|five|six) famous|\w+ views\b|various|coat of arms|surimono|snuff|\bjar\b|\bvase\b|\bbowl\b|calendar")
 _GRIM = re.compile(
     r"dissect|syphilis|disease|lesion|tumou?r|cancer|lepro|autopsy|corpse|deform|amputat|"
     r"surg(ery|ical)|execution|lynch|slave|nude|naked|rape|genital|penis|vagina|foetus|fetus|"
@@ -1079,7 +1095,7 @@ _GRIM = re.compile(
 # Things that merely share the word.
 _NOT = {"lion": r"sea.?lion|dandelion|lion (wharf|inn|house|gate)", "dragon": r"dragon.?(tree|fl(y|ies)|arum|root|cave)|dracaena",
         "tiger": r"tiger.?(lily|lilies|moth)", "star": r"star.?fish", "ship": r"ship'?s (boy|mate|doctor|surgeon)",
-        "wolf": r"wolf ?gang|\b(mr|mrs|von|de) wolf", "moon": r"honeymoon", "eagle": r"spread eagle"}
+        "wolf": r"wolf ?gang|\b(mr|mrs|von|de) wolf", "moon": r"honeymoon", "comet": r"\bhms\b|yacht|steamer|racehorse|black comet", "eagle": r"spread eagle"}
 
 
 def _relevance(a: Art, p: Prompt) -> float:
@@ -1107,6 +1123,8 @@ def _relevance(a: Art, p: Prompt) -> float:
         elif near >= 0.5 and len(want) > 1:
             r = 0.25 * near
         best = max(best, r * weight)
+    if p.artist and _by(a, p):      # nothing else fits, but it is by the right hand
+        best = max(best, 0.45)
     return best
 
 
@@ -1124,6 +1142,11 @@ def _size_score(w: int, h: int) -> float:
     return s * float(np.clip(1.12 - 0.45 * off, 0.12, 1)) * (0.35 if off > 1.25 else 1)
 
 
+def _spacey(p: Prompt) -> bool:
+    words = set(_words(" ".join(p.terms)))
+    return bool(words & {_stem(w) for w in _SPACE}) or {"city", "night"} <= words
+
+
 def _meta(a: Art, p: Prompt) -> float:
     s = _relevance(a, p) * _KIND.get(a.kind, 0.5) * _size_score(a.width, a.height)
     t = _plain(a.title)
@@ -1139,7 +1162,7 @@ def _meta(a: Art, p: Prompt) -> float:
     if p.moods:                 # a small bonus: the subject always comes first
         said = set(_words(a.title)) | set(_words(a.text))
         hits = sum(any(_stem(w) in said for w in MOODS[m].split()) for m in p.moods)
-        s *= 1 + 0.18 * min(hits, 2)
+        s *= 1 + 0.25 * min(hits, 2)
     if any(w in _words(p.subject) and re.search(pat, t) for w, pat in _NOT.items()):
         s *= 0.4
     if not asked & {"portrait", "woman", "man", "king", "queen"} and (
@@ -1147,8 +1170,8 @@ def _meta(a: Art, p: Prompt) -> float:
         s *= 0.6                # a sitter called Flower, not flowers
     if not re.search(r"[a-z]{3}", re.sub(r"\b[a-z]*\d\w*", "", t)):
         s *= 0.4                # the "title" is only a file number
-    if a.kind == "space" and not asked & {_stem(w) for w in _SPACE} and not {"city", "night"} <= asked:
-        s *= 0.25               # "dragon" at NASA is a capsule
+    if a.kind == "space" and not _spacey(p):
+        s *= 0.1                # "dragon" at NASA is a capsule
     return s
 
 
@@ -1256,7 +1279,7 @@ def _picture(f: dict) -> float:
     s *= 1 - 0.6 * up(f["dark"], 0.75, 0.97)
     s *= 1 - 0.25 * (1 - up(f["kept"], 0.4, 0.75))
     if f["backdrop"]:
-        s *= 0.6                # a thing photographed in a studio
+        s *= 0.45               # a thing photographed in a studio
     return s
 
 
@@ -1319,6 +1342,8 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
     bad = [s for s in names if s not in SOURCES]
     if bad:
         raise ValueError(f"unknown source {bad[0]!r}; choose from {', '.join(SOURCES)}")
+    if sources is None and not _spacey(prompt):
+        names.remove("nasa")        # for "dragon" it only has the capsule
     if not asks or not names or n < 1:
         return []
 
@@ -1327,7 +1352,7 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
     end, by_api = t0 + SEARCH_BUDGET, t0 + API_BUDGET
     last = end + SLOW_EXTRA
     pool = ThreadPoolExecutor(len(names) + 28)
-    asked = {pool.submit(SOURCES[s], asks, by_api): s for s in names}
+    asked = {pool.submit(SOURCES[s], asks, by_api - 0.3): s for s in names}
     share = max(PER_SOURCE, math.ceil(2 * n / len(names)))
     looks, seen = {}, set()
 
@@ -1347,7 +1372,7 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
                 remarks.append(f"{asked[f]}: skipped, {_clean(f.exception(), 120) or type(f.exception()).__name__}")
                 continue
             best = sorted(((_meta(a, prompt), i, a) for i, a in enumerate(f.result())), key=lambda t: (-t[0], t[1]))
-            best = [a for s, _i, a in best if s > 0.05 and not (a.id in seen or seen.add(a.id))]
+            best = [a for s, _i, a in best if s > 0.1 and not (a.id in seen or seen.add(a.id))]
             looks.update((pool.submit(judge, a), a) for a in best[:share])
     remarks += [f"{asked[f]}: skipped, no reply in time" for f in todo]
 
