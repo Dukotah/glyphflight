@@ -428,6 +428,17 @@ def _download(url):
     return path
 
 
+def _over_plain(full, image):
+    """A see-through picture on plain black, or on white when what is drawn is dark itself."""
+    if full is None or full.ndim != 3 or full.shape[2] != 4 or full.shape[:2] != image.shape[:2]:
+        return image
+    alpha = full[..., 3:].astype(f4) / np.iinfo(full.dtype).max if full.dtype.kind == "u" else np.clip(full[..., 3:], 0, 1).astype(f4)
+    if alpha.min() > 0.99:
+        return image
+    drawn = float((image.mean(2, keepdims=True) * alpha).sum() / max(alpha.sum(), 1))
+    return (image * alpha + (255 if drawn < 60 else 0) * (1 - alpha)).astype("u1")
+
+
 def read_picture(art):
     """The recipe's picture as RGB uint8."""
     if art.get("file"):
@@ -436,8 +447,10 @@ def read_picture(art):
         path = _download(art["url"])
     else:
         raise GlyphflightError("The recipe's [art] section needs a `file` or a `url`.")
-    data = np.fromfile(path, "u1") if path.exists() else None
+    data = np.fromfile(path, "u1") if path.is_file() else None
     image = cv2.imdecode(data, cv2.IMREAD_COLOR) if data is not None and data.size else None
+    if image is not None and path.suffix.lower() in (".png", ".webp", ".tif", ".tiff"):
+        image = _over_plain(cv2.imdecode(data, cv2.IMREAD_UNCHANGED), image)
     if image is None:
         raise GlyphflightError(f"Could not read the picture {path}. It may be damaged, or not a JPEG, PNG, WebP, TIFF or BMP.")
     if min(image.shape[:2]) < 32:

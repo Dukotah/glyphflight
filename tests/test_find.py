@@ -575,3 +575,14 @@ def test_shelf_is_complete():
         assert "aim" not in row or all(0 < v < 1 for v in row["aim"])
         for name in row["for"]:
             assert find.from_shelf(find.parse_prompt(name))[0], name
+
+
+@pytest.mark.parametrize("word", "flamingo money glass sail surprise cannon godzilla poker heat chill beatles grape bone tokyo".split())
+def test_ordinary_words_are_left_alone(word):
+    p = find.parse_prompt(word)
+    assert p.subject == word and not p.artist
+
+
+@pytest.mark.parametrize("typed, title", [("samuri", "Musashi"), ("octapus", "Octopus"), ("ligthouse", "Lighthouse"), ("jelly fish", "Discomedusae"), ("monet water lillies", "Water Lilies")])
+def test_a_slip_still_reaches_the_shelf(typed, title):
+    assert title in find.from_shelf(find.parse_prompt(typed))[0][0].title

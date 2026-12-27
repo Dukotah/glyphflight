@@ -72,6 +72,8 @@ def _settings(args):
     if args.cell:
         try:
             parts = [int(v) for v in args.cell.lower().split("x")]
+            if len(parts) > 2 or not all(3 <= v <= 64 for v in parts):
+                raise ValueError
             cell = (parts[0], parts[1] if len(parts) > 1 else parts[0] * 2)
         except ValueError:
             raise GlyphflightError(f"'{args.cell}' is not a letter size. Write for example 6x12.") from None
@@ -125,8 +127,11 @@ def _render(scene, out, args, title=None):
         raise GlyphflightError(f"The video was made but did not pass its checks: {out}")
     size = out.stat().st_size / 1e6
     say(f"Done in {clock(time.monotonic() - start)}: {out} ({size:.0f} MB)")
-    if scene.credit:
-        out.with_suffix(".credit.txt").write_text(f"{title or scene.name}\n{scene.credit}\n", encoding="utf-8")
+    note = out.with_suffix(".credit.txt")
+    if not scene.credit:
+        note.unlink(missing_ok=True)  # it would credit somebody for a video that is no longer there
+    else:
+        note.write_text(f"{title or scene.name}\n{scene.credit}\n", encoding="utf-8")
 
 
 def _install(mp4, title, credit, activate=True):
@@ -146,14 +151,22 @@ def cmd_make(args):
     if not what:
         raise GlyphflightError('Say what you want to see, for example: glyphflight "a dragon in a storm"')
     path = Path(what).expanduser()
-    kind = path.suffix.lower() if path.is_file() else ""
+    try:
+        kind = path.suffix.lower() if path.is_file() else ""
+        ours = path.is_dir() and (path / "recipe.toml").exists()
+    except (OSError, ValueError):  # far too long, or with characters no file can have
+        kind, ours = "", False
+    chosen = [f"--{name}" for name in ("mood", "pick", "title") if getattr(args, name)]
+    if ours and (chosen or args.fresh) and not re.search(r"[/\\]", what):
+        ours = False  # `make cat --fresh` means the animal, not the folder made for it earlier
     if kind == ".py":
         raise GlyphflightError(f"To render a Python scene use: glyphflight render {what}")
-    if kind == ".toml" or (path.is_dir() and (path / "recipe.toml").exists()):
+    if kind == ".toml" or ours:
+        if chosen:
+            raise GlyphflightError(f"{' and '.join(chosen)} cannot be combined with a recipe. Change it inside {path.name} instead.")
         recipe = scenes.read_recipe(scenes.find(path))
         source = scenes.find(path).resolve()
-        made_here = source.name == "recipe.toml" and (source.parent / "request.json").exists()
-        folder = Path(args.out).expanduser() if args.out else source.parent if made_here else home() / recipe["name"]
+        folder = _claim(recipe["name"], source, args)
         return _finish(_studied(recipe, folder, args), folder, args)
     if not kind and path.suffix.lower() in scenes.IMAGE_TYPES | scenes.VIDEO_TYPES | {".toml", ".py"}:
         raise GlyphflightError(f"There is no file {path}. Check the name, or drag the file into this window to get its path.")
@@ -164,6 +177,10 @@ def cmd_make(args):
     from .animate import check_moods
 
     check_moods(args.mood)
+    if kind and args.pick:
+        raise GlyphflightError("--pick chooses between search results. It has no use with your own file.")
+    if kind in scenes.VIDEO_TYPES and args.mood:
+        raise GlyphflightError("--mood adds weather to pictures. A video already moves by itself.")
     request = {"what": str(path.resolve()) if kind else what, "pick": args.pick or 1, "mood": args.mood}
     folder, again = _folder_for(scenes.slug(path.stem if kind else what), request, args)
     if again:
@@ -181,17 +198,35 @@ def cmd_make(args):
     else:
         recipe, scene = _from_words(what, folder, args)
     if (folder / "recipe.toml").exists():  # --fresh: keep what may have been edited by hand
-        os.replace(folder / "recipe.toml", folder / "recipe.old.toml")
-        say(f"The earlier recipe is now {folder / 'recipe.old.toml'}")
+        old = next(p for n in range(1, 10000) if not (p := folder / f"recipe.old{'' if n == 1 else f'-{n}'}.toml").exists())
+        os.replace(folder / "recipe.toml", old)
+        say(f"The earlier recipe is now {old}")
     saved = scenes.write_recipe(recipe, folder / "recipe.toml")
     (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
     say(f"Recipe: {saved}  (edit it to change the look and the motion)")
     return _finish(scene, folder, args)
 
 
+def _claim(name, source, args):
+    """A folder for the results of somebody's recipe: the one it had before, or one that nothing else uses."""
+    if source.name == "recipe.toml" and (source.parent / "request.json").exists() and not args.out:
+        return source.parent  # made here earlier: its video belongs beside it
+    request = {"recipe": str(source)}
+    folder, _again = _folder_for(name, request, args)
+    _ready(folder, args)
+    folder.mkdir(parents=True, exist_ok=True)
+    if not (folder / "recipe.toml").exists():
+        (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
+    return folder
+
+
+def _taken(folder) -> bool:
+    return any((folder / name).exists() for name in ("recipe.toml", "request.json", f"{folder.name}.mp4", f"{folder.name}-quick.mp4"))
+
+
 def _folder_for(name, request, args):
     """The folder of this request, and whether its recipe is already there. Never reuses another's folder."""
-    base = Path(args.out).expanduser() if args.out else home() / name
+    base = Path(args.out).expanduser().resolve() if args.out else home() / name
     for number in range(1, 1000):
         folder = base if number == 1 or args.out else base.with_name(f"{name}-{number}")
         try:
@@ -199,10 +234,10 @@ def _folder_for(name, request, args):
         except (OSError, ValueError):
             same = False
         if same:
-            return folder, (folder / "recipe.toml").exists() and not args.fresh
-        if args.out and (folder / "recipe.toml").exists() and not args.fresh:
-            raise GlyphflightError(f"{folder} already holds a recipe for something else. Choose another --out folder, or add --fresh to replace it.")
-        if args.out or not (folder / "recipe.toml").exists():
+            return folder, (folder / "recipe.toml").exists() and not getattr(args, "fresh", False)
+        if args.out and _taken(folder) and not getattr(args, "fresh", False):
+            raise GlyphflightError(f"{folder} already holds something else. Choose another --out folder, or add --fresh to replace it.")
+        if args.out or not _taken(folder):
             return folder, False
     raise GlyphflightError(f"There are too many folders called {name}. Delete some of them in {home()}.")
 
@@ -278,6 +313,8 @@ def _from_words(words, folder, args):
     attempts = arts[first - 1 :][: 1 if args.pick else TRIES]
     for number, art in enumerate(attempts, first):
         say(f"Picture {number} of {len(arts)}: {_describe(art)}")
+        if not find.shows(art, prompt):
+            say(f"Nothing free was found that is clearly '{prompt.subject}'; this is the nearest. Your own picture may do better.")
         try:
             file = find.fetch(art)
             facts = {
@@ -395,8 +432,14 @@ def cmd_still(args):
 
 
 def cmd_render(args):
+    from . import scene as scenes
+
     scene = _load(args)
-    out = Path(args.out).expanduser() if args.out else home() / scene.name / f"{scene.name}.mp4"
+    if args.out:
+        out = Path(args.out).expanduser()
+    else:
+        folder = _claim(scene.name, scenes.find(args.scene).resolve(), args)
+        out = folder / f"{folder.name}.mp4"
     _render(scene, out, args)
     if args.install:
         _install(out, scene.name, scene.credit)
@@ -518,6 +561,16 @@ def _counting(text) -> int:
     return int(text)
 
 
+def _length(text) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0
+    if not 2 <= value <= 3600:
+        raise argparse.ArgumentTypeError(f"'{text}' should be a number of seconds from 2 to 3600")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="glyphflight",
@@ -538,7 +591,7 @@ def build_parser() -> argparse.ArgumentParser:
     work.add_argument("--parts", type=_counting, help="pieces the loop is cut into (default: one per 10 s)")
     work.add_argument("--quick", action="store_true", help=f"a {QUICK_SECONDS}-second loop, encoded fast")
     length = argparse.ArgumentParser(add_help=False)
-    length.add_argument("--seconds", type=float, help="length of the loop")
+    length.add_argument("--seconds", type=_length, help="length of the loop")
 
     make = commands.add_parser("make", parents=[look, work, length], help="make a wallpaper from words, a picture, a video or a recipe")
     make.add_argument("what", nargs="+", help='"dragon", picture.jpg, video.mp4 or recipe.toml')

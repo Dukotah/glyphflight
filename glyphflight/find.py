@@ -527,6 +527,9 @@ def _words(s) -> list[str]:
     return [_stem(w) for w in re.findall(r"[^\W_]+", _plain(s))]
 
 
+_SURNAMES = {w for a in _ARTISTS for w in a.split() if len(w) < 7}      # too short to be guessed at
+
+
 def _typo(a: str, b: str) -> int:
     """Edit distance in which swapping two neighbours counts as one slip."""
     prev2, prev = [], list(range(len(b) + 1))
@@ -541,21 +544,93 @@ def _typo(a: str, b: str) -> int:
     return prev[-1]
 
 
-_SLIPS = {"teh": "the", "nite": "night", "wiht": "with", "adn": "and", "thru": "through", "pic": "picture",
+# Everyday words that look like a slip for one of ours: a flamingo is not flaming, money is not Monet.
+_COMMON = set("""
+ache acid actor adult agate agent aisle alarm album alley alloy amber ample anger ankle apron arena argue arrow ashes aside aspen
+atom attic audio aunt award badge badger bagel baker ball ballet banana band bandit bank banner barber bark barley barrel basil
+basin basket bass bath baton beach bead beaker beam bean beard beatles beaver bed beer bell belly belt bench berry bible bike
+biker bill bingo birch birth biscuit bishop bite bitter blade blame blank blanket blast blaze blimp blind block blonde blood
+board body bold bolt bomb bond bone bonfire boot booth border boss bowl bowling boxer boxing brain brake branch brand brass brave
+bread breath brick bride bridal broken bronze broom brush bubble bucket bug bull bullet bump bunker burger burn burner bus bush
+butter button cabin cable cage cake camera camp campfire canal cancer candy cane cannon canoe canvas cape captain car caravan card
+cards cargo carpet carriage carrot cart cartoon case cash casino cello cellar cement center chain chair chalk champion chance chaos
+chapel charm chart chase cheese cheetah chef chemist cherub chest chill chilli chimney chin china chip chips chocolate choir
+chrome cider cigar cinema circle circuit clam claw clay clean clear clever climb climber cloak close cloth clover club coach coal
+coat cobweb cocoa coconut code coffee coin cola cold collar color colour comb combat comic compass concert cook cookie cool copper
+cord cork corn corner corridor cosmos costume cotton couch cough count country court cove cover crack cradle craft crater crash
+cream creek crew crib cricket crime crisp crop crush crust crypt cube cup cupid curry curse curtain curve cushion cycle cycling
+daisy damp dancers dart date dawn deal dealer deck deep den dentist desk diamond dice diesel diner dinner dirt disco dish diver
+diving dock doctor doll dollar donkey donut doodle double dough dozen drain drama drawer dress drift drill drink drive driver
+drone drop drought drum drummer drums duke dune dunes dust dusk eel egg eggs elbow elder elk elm ember embers engine engineer
+epic fabric face factory fade faith fame fang fashion fast fat father fear feast fence fern ferret ferry fever fiber fiddle fig
+file film finger fir fireplace firework fireworks fist flag flamingo flask flat flea fleet flesh flight flint flock floral flute
+fly foam fog foil folk food fool foot football forge fork fort fortress fossil foundry frame freedom freeze friday fridge friend
+friends frost funeral funny fur furnace gale gambler game gamer games gate gates gear gears gecko gem gems genie gibbon gift
+ginger glare glass glasses glitch glitter gloom glove glow glue gnome godzilla golf gondola gospel gown grain grandma grape grave
+graveyard gravity greece greek grill grind grit groom grotto ground group grove guard guide gum gun guru hail hair hall hammer
+hammock hamster hand hands happy harp hat hatch haze hazel head heat heater heaven hedge heel helicopter hell help hen herb herd
+hermit hero heroes hive hockey holiday hollow holly holy home honey hood hoof hook hope horn horns horror hospital hot hotel hour
+human hut hyena ice icicle idol igloo ink insects jacket jade jail jam jar jazz jeans jeep jet jewel jewels joker jolly joy judge
+juice jump kayak kettle key keys kid kids kilt kings kiss kitchen kite kiwi knife koala label lab lace ladder ladybug lamb lamp
+land lane laser laugh laundry lawn leaf leather lemon lemur lens letter letters lime limbo line linen lips liquid little lodge log
+loom loop lord lost lotion lounge love lovers luck lunar lunch lung lynx machine maiden mail mall mango manor mantis marble march
+mare marine market marsh mason mass mast master match matrix meal meat medal melon melt memory menu mercury mercy metal metro
+mice milk mill mime mind mint minister model modern mole mom money monk mosaic mosque moss motel moth mother motor mouth movie
+mud mug mule mummy mural muscle museum mushroom myth nail nature navy neck needle neon nerve nest net newt noble noodle north nose
+note novel nun nurse nut oasis oats octagon office oil onion opal opera orb orca orchard organ ore oven oyster paddle page pain
+paint painter pair pancake pants paper parade paradise park party pass pasta pastry patrol pattern paw peace peak peanut peas
+pebble pen pencil people pepper perch perfume pet petal phone photo pickle picnic pie pier pilgrim pill pillow pilot pin pinball
+pipe pistol pit pitch pixel pizza plague plain plane plasma plate platypus play player plaza plough plow plug plum pocket poem
+poet poker pole police pond pony pool pope popcorn porch port post pot potato potion pottery powder power prayer preacher present
+priest prism prison prize prom pug pulse pump pumpkin punch punk puppet puzzle quail quartz quest quilt race racer racing racoon
+raccoon radar radio raft rage raid rail ram ranch rapids rat rave ray razor rebel record reef relic retro revenge ribbon rice
+rider ring rings riot ritual rivers robe robin rodeo roller rooftop room root rope rover rowing royal ruby rug rugby rum runner
+rust saber sack saddle safari sage sail sailor sails salad salmon salt sand sandals sandwich santa satin sauce sauna savanna saw
+scale scales scar scare scarf school science scooter score scout screen screw scroll scuba sculpture seat secret seed serene
+shade shaman shape shed shelf sheriff shield shine shirt shock shoe shoes shop shot shoulder shovel shower shrine sick sign signal
+silence silk silly singer sink sister skate skater skater skating ski skier skiing skin skirt sled sleep sleepy slide slime sloth
+slope slow slug smile smith snack snap sniper snooker snorkel snowboard snowflake snowman soap soccer sock soda sofa soft soil
+sole solid song soul sound soup south spa spade spark sparks speaker spear speed spell sphere spice spike spill spin spine spirit
+spoon sport sports spot spray spruce spy square squad stable stadium staff stage stain stair stairs stall stamp stand stable
+statues steak steam steel stem step steps stereo stew stick still sting stomach stool stop store stove straw strange strike string
+strong studio stump style submarine suit sugar surf surfer surfing surprise sushi sweat sweater sweet swim swimmer swimming swing
+switch symbol table taco tail tailor talk tango tank tape target tart tattoo taxi tea teacher team tears teddy teeth temper
+tennis tent terrace terror text theater theatre thief thorn thread throne thumb ticket tide tile time tin toast tomato tomb tongue
+tool tools tooth top torch torn tortoise totem touch tough tour towel toy toys track tractor trail trailer trap travel treasure
+treat tribe trick trophy truck trumpet trunk truth tub tube tuna tundra tunnel turban turkey twilight twin twins twist ufo
+umbrella uncle uniform urban vapor vault vegetable veil velvet venom vest victory video villa villain vine vinyl viper virus
+vision voice void volley voodoo voyage wagon waiter wall wallet walnut wand warm wasp waste watch watermelon wax wealth weapon
+weasel weather weaver web wedding weed week weird well west wet wheat whip whiskey whisper whistle wig window wing wings wire wish
+wool word words work worker workshop worm worms worship wrestler wrist writer yacht yard yarn yoga yoyo zen zeppelin zero zombie
+zone zoo zigzag cyberpunk steampunk anime manga vaporwave ferrari porsche lamborghini tesla batman pokemon pikachu mario sonic
+minecraft naruto goku gundam hogwarts tokyo kyoto osaka berlin moscow madrid lisbon dublin prague vienna athens cairo delhi mumbai
+sydney chicago boston texas florida alaska hawaii california nevada arizona canada mexico brazil peru chile spain france germany
+italy norway sweden finland iceland ireland scotland england wales russia china india korea africa america europe asia
+""".split())
+
+_SPLIT = {"jelly fish": "jellyfish", "sea horse": "seahorse", "space ship": "spaceship", "sail boat": "sailboat",
+          "water fall": "waterfall", "water falls": "waterfall", "light house": "lighthouse", "sun flower": "sunflower",
+          "sun flowers": "sunflowers", "sun set": "sunset", "sun rise": "sunrise", "butter fly": "butterfly",
+          "dragon fly": "dragonfly", "rain bow": "rainbow", "thunder storm": "thunderstorm", "star fish": "starfish",
+          "wind mill": "windmill", "humming bird": "hummingbird", "air plane": "airplane", "air ship": "airship",
+          "ship wreck": "shipwreck", "moon light": "moonlight", "rain forest": "rainforest", "were wolf": "werewolf"}
+
+_SLIPS = {"gohg": "gogh", "lillies": "lilies", "lillys": "lilies", "elefant": "elephant", "teh": "the", "nite": "night", "wiht": "with", "adn": "and", "thru": "through", "pic": "picture",
           "pics": "pictures", "foto": "photo", "xmas": "christmas", "n": "and", "w": "with"}
 
 
 def _spell(w: str) -> str:
     if w in _SLIPS:
         return _SLIPS[w]
-    if len(w) < 4 or w in _VOCAB or _stem(w) in _VOCAB or w.isdigit() or w in _shelf_words():
+    if len(w) < 4 or w in _VOCAB or _stem(w) in _VOCAB or w.isdigit() or w in _shelf_words()\
+            or w in _COMMON or _stem(w) in _COMMON:
         return w
     if len(w) == 4:             # too short to guess at, except for one missing letter
         return next((v for v in _BY_LETTER.get(w[0], ()) if len(v) == 5 and any(
             v[:i] + v[i + 1:] == w for i in range(1, 5))), w)
     room = 1 if len(w) < 8 else 2
     near = [(d, abs(len(w) - len(v)), v) for v in _BY_LETTER.get(w[0], ())
-            if len(v) > 3 and abs(len(w) - len(v)) <= room and (d := _typo(w, v)) <= room]
+            if len(v) > 3 and v not in _SURNAMES and abs(len(w) - len(v)) <= room and (d := _typo(w, v)) <= room]
     if w.endswith("ing"):
         near = [t for t in near if t[2].endswith("ing")]
     if near:
@@ -579,12 +654,19 @@ def _known(phrase: str) -> str | None:
     return one if one in _THEMES else None
 
 
+def _corrected(original: str) -> list[str]:
+    """The words of a request with slips of the keyboard put right."""
+    joined = re.sub(r"\s*[&+]\s*|\s*,\s+", " and ", original.strip(" ,&+"))
+    plain = " ".join(re.findall(r"[^\W_]+", re.sub(r"['\u2019]s\b|['\u2019]", "", _plain(joined))))
+    for apart, whole in _SPLIT.items():
+        plain = re.sub(rf"\b{apart}\b", whole, plain)
+    return [_spell(w) for w in plain.split()[:40]]
+
+
 def parse_prompt(text: str) -> Prompt:
     """Take apart plain words: "a dragon in a storm at night" is a dragon, with storm and night."""
     original = _clean(text, 300)
-    joined = re.sub(r"\s*[&+]\s*|\s*,\s+", " and ", original.strip(" ,&+"))
-    raw = [w for w in re.findall(r"[^\W_]+", re.sub(r"['\u2019]s\b|['\u2019]", "", _plain(joined)))][:40]
-    raw = [_spell(w) for w in raw]
+    raw = _corrected(original)
 
     # Drop "show me a cool picture of", and "wallpaper" at the end.
     toks = list(raw)
@@ -1487,6 +1569,15 @@ def hints(art: Art) -> dict:
     return _hints.get(art.id, {})
 
 
+def shows(art: Art, prompt: Prompt) -> bool:
+    """Whether the main thing asked for is named anywhere in what is known about the picture."""
+    if on_shelf(art) or not prompt.terms:
+        return True
+    names = set(_gist(" ".join((art.title, art.text, art.artist))))
+    wanted = {w for t in prompt.terms[:5] for w in _gist(t)[-1:]}
+    return bool(names & wanted) or any(w in names for w in _gist(prompt.artist))
+
+
 def on_shelf(art: Art) -> bool:
     return any(art.id == a.id for _keys, a in _shelf())
 
@@ -1498,7 +1589,7 @@ def _gist(text) -> list[str]:
 
 def from_shelf(p: Prompt) -> tuple[list[Art], float]:
     """Hand-picked pictures for a prompt, best first, and how much of the subject they cover (0..1)."""
-    subject, said = _gist(p.subject), set(_gist(p.original))
+    subject, said = _gist(p.subject), set(_gist(" ".join(_corrected(p.original))))
     if not said or p.artist and p.subject in p.artist:
         return [], 0.0
     # The thing itself is the last word before anything joined to it: a "great white shark" on a beach.

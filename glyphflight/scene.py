@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import unicodedata
 import difflib
+import math
 import importlib.util
 import os
 import re
@@ -115,20 +116,82 @@ def read_recipe(path) -> dict:
         raise GlyphflightError(f"{path.name} is not a valid recipe: {error}") from error
     # Results are written under this name, and recipes come from strangers: "/home/you/holiday" must not get through.
     recipe["name"] = slug(recipe.get("name") or (path.parent.name if path.stem == "recipe" else path.stem))
-    return _resolve(recipe, path.resolve().parent)
+    return _resolve(recipe, path.resolve().parent, guarded=True)
 
 
-def _resolve(recipe: dict, folder: Path) -> dict:
+_TEXTS = ("file", "url", "title", "artist", "year", "license", "license_url", "page", "source", "credit", "ground")
+_SECTIONS = {"name": str, "title": str, "credit": str, "art": dict, "look": dict, "masks": dict, "motion": dict, "layer": list, "camera": list}
+_RANGES = {"x": (-1, 2), "y": (-1, 2), "zoom": (0.1, 20), "strength": (0, 10), "at": (0, 1000)}
+
+
+def check_recipe(recipe: dict):
+    """Name whatever is misspelt, of the wrong kind or out of range, before anything is drawn."""
+    for name, value in recipe.items():
+        if name.startswith("_"):
+            continue
+        if name not in _SECTIONS:
+            near = difflib.get_close_matches(name, _SECTIONS, 1)
+            raise GlyphflightError(f"Unknown part '{name}' in the recipe." + (f" Did you mean '{near[0]}'?" if near else f" Known: {', '.join(_SECTIONS)}."))
+        kind = _SECTIONS[name]
+        if name in ("layer", "camera") and (not isinstance(value, list) or not all(isinstance(v, dict) for v in value)):
+            raise GlyphflightError(f"Every {name} needs its own [[{name}]] line, with two brackets on each side.")
+        if not isinstance(value, kind):
+            raise GlyphflightError(f"'{name}' should be {'a [' + name + '] section' if kind is dict else 'text in quotes'}, not {value!r}.")
+    _check_values(recipe)
+    art = recipe.get("art", {})
+    for key in _TEXTS:
+        if key == "year" and isinstance(art.get(key), int):
+            art[key] = str(art[key])
+        if not isinstance(art.get(key, ""), str):
+            raise GlyphflightError(f"[art] {key} should be text in quotes, not {art[key]!r}.")
+    crop = art.get("crop", "auto")
+    if crop != "auto" and not (isinstance(crop, (list, tuple)) and len(crop) == 4 and all(_number(v) for v in crop)):
+        raise GlyphflightError("[art] crop should be [left, top, right, bottom] between 0 and 1, for example [0, 0, 1, 0.9].")
+    for part in ("layer", "camera"):
+        for item in recipe.get(part, []):
+            for key, value in item.items():
+                low, high = _RANGES.get(key, (None, None))
+                if low is not None and not (_number(value) and low <= value <= high):
+                    raise GlyphflightError(f"[[{part}]] {key} should be a number from {low} to {high}, not {value!r}.")
+    motion = recipe.get("motion", {})
+    check_motion(motion)
+    mood = motion.get("mood")
+    if mood is not None and not isinstance(mood, str) and not (isinstance(mood, (list, tuple)) and all(isinstance(m, str) for m in mood)):
+        raise GlyphflightError(f"[motion] mood should be a word in quotes, not {mood!r}.")
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _check_values(value, where="the recipe"):
+    if isinstance(value, dict):
+        for key, part in value.items():
+            _check_values(part, f"'{key}'")
+    elif isinstance(value, (list, tuple)):
+        for part in value:
+            _check_values(part, where)
+    elif isinstance(value, float) and not math.isfinite(value):
+        raise GlyphflightError(f"{where} is {value}, which is not a usable number.")
+    elif isinstance(value, str) and "\0" in value:
+        raise GlyphflightError(f"{where} contains a character that cannot be used.")
+
+
+def _resolve(recipe: dict, folder: Path, guarded=False) -> dict:
     """Make the picture's path absolute, so that a recipe works from anywhere."""
     art = recipe.get("art")
     if not isinstance(art, dict) or not (art.get("file") or art.get("url")):
         raise GlyphflightError("The recipe needs an [art] section with a `file` or a `url`.")
+    check_recipe(recipe)
     if art.get("file"):
+        if str(art["file"]).startswith(("\\\\", "//")) and guarded:
+            # Merely looking at \\server\share makes Windows log in there, and recipes come from strangers.
+            raise GlyphflightError("The recipe's picture is on a network path. Copy the picture to this computer, or map the drive to a letter.")
         file = Path(art["file"]).expanduser()
         file = file if file.is_absolute() else folder / file
-        if not file.exists() and not art.get("url"):
+        if not file.is_file() and not art.get("url"):
             raise GlyphflightError(f"The recipe's picture is missing: {file}")
-        if file.exists():
+        if file.is_file():
             art["file"] = str(file)
         else:
             del art["file"]

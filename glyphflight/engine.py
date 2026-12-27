@@ -70,8 +70,20 @@ class Look:
                 raise GlyphflightError(f"Unknown setting '{key}' in [look].{hint}")
             if key != "ground" and (isinstance(values[key], bool) or not isinstance(values[key], (int, float))):
                 raise GlyphflightError(f"'{key}' in [look] should be a number, not {values[key]!r}.")
+            if key != "ground" and not abs(values[key]) <= 100:  # also catches nan
+                raise GlyphflightError(f"'{key}' in [look] is out of range: {values[key]}.")
+        if not 0 <= values.get("crf", 20) <= 51:
+            raise GlyphflightError(f"'crf' in [look] should be between 0 and 51, not {values['crf']}.")
+        if "crf" in values:
+            values["crf"] = int(values["crf"])
+        for key in ("gamma", "cg"):
+            if not values.get(key, 1) > 0:
+                raise GlyphflightError(f"'{key}' in [look] should be above 0.")
         if "ground" in values:
-            values["ground"] = tuple(values["ground"])
+            ground = values["ground"]
+            if not (isinstance(ground, (list, tuple)) and len(ground) == 3 and all(isinstance(v, (int, float)) and 0 <= v <= 255 for v in ground)):
+                raise GlyphflightError("'ground' in [look] should be [red, green, blue], each from 0 to 255.")
+            values["ground"] = tuple(ground)
         return cls(**values)
 
     def to_dict(self) -> dict:
