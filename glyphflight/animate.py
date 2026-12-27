@@ -135,42 +135,36 @@ def _dusk(moods, asked):
 
 
 def _path(a, split):
-    """Four stops of a slow closed walk: the whole, a detail, the whole again, another detail."""
+    """Four stops of a slow closed walk: wide, a little closer, wide, a little closer. The subject stays in sight."""
     H, W = a.picture.shape[:2]
     ratio = W / H / 1.6  # below 1: taller than the screen
-    x0, y0, x1, y1 = a.subject_box
-    sides = a.masks["subject"][:, [4, -5]]
-    dark_edges = a.plain and split and (sides > 0.5).mean() < 0.06 or a.kind == "space" or a.masks["void"].any()
-    wide_x, wide_y = (x0 + x1) / 2, (y0 + y1) / 2
-    cover_w, cover_h = min(1.0, 1 / ratio), min(1.0, ratio)
-    # how far to go in so that the subject fills the frame
-    fit = min(cover_w / max((x1 - x0) * 1.12, 0.05), cover_h / max((y1 - y0) * 1.10, 0.05))
-    if x0 < 0.03 and x1 > 0.97 and y1 - y0 < 0.75:  # land from side to side: go by its height
-        fit = min(cover_h / ((y1 - y0) * 1.35), 1.4)
-    least = 1.05
-    if ratio < 0.62 and not a.land:  # a tall picture: show more of it, its sides melt into black
-        least = 0.80
-        fit = least if not split else fit
-    if dark_edges and fit < 1:
-        least = min(least, max(fit, 0.62))  # black beside the picture is fine when its ground is black anyway
-    base = float(np.clip(fit, least, 1.45)) if split else least
-    far = max(base, 1.05) if least == 1.05 else base
-    stops = []
-    points = a.focus
-    first = points[0]
-    second = max(points[1:], key=lambda p: p[2] * (0.35 + np.hypot(p[0] - first[0], (p[1] - first[1]) / ratio)), default=None)
-    close = float(np.clip(far * (1.18 if fit >= 1 or not split else 1.08), 1.0 if far > 1 else 0.95, 1.7))
-    if not split:  # nothing singled out: rest on the best detail and tour the picture
-        wide_x, wide_y = (first[0] + 0.5) / 2, (first[1] * 0.7 + 0.5 * 0.3)
-    mix = 0.35 if a.land else 0.6
-    stops.append((0.0, wide_x, wide_y, far))
-    stops.append((0.27, wide_x + (first[0] - wide_x) * mix, wide_y + (first[1] - wide_y) * mix, close))
-    if second is not None:
-        stops.append((0.52, (wide_x + (first[0] + second[0]) / 2) / 2, (wide_y + (first[1] + second[1]) / 2) / 2, far * 1.06))
-        stops.append((0.77, wide_x + (second[0] - wide_x) * mix, wide_y + (second[1] - wide_y) * mix, close * 0.96))
+    cover = np.array([min(1.0, 1 / ratio), min(1.0, ratio)])  # what zoom 1 shows
+    land = split and a.land
+    low, high = (np.array(a.subject_box[:2]), np.array(a.subject_box[2:])) if split else (np.full(2, 0.03), np.full(2, 0.97))
+    if split:  # the guess may have missed a horn or a tail
+        low, high = np.maximum(low - 0.05, 0), np.minimum(high + 0.05, 1)
+    if land:  # land runs out of the picture anyway: go by its height, with sky above
+        far = float(np.clip(cover[1] / ((high - low)[1] * 1.3), 1.0, 1.2))
     else:
-        stops.append((0.6, wide_x, wide_y, far * 1.08))
-    return [dict(at=at, x=round(float(x), 3), y=round(float(y), 3), zoom=round(float(z), 3)) for at, x, y, z in stops]
+        far = float(np.clip((cover / (high - low)).min(), 0.6 if split else 0.7, 1.2))
+        if 0.94 < far < 1.03:
+            far = 1.03  # no slivers of black at the sides
+    first = np.array(a.focus[0][:2])
+    others = [p for p in a.focus[1:]]
+    second = np.array(max(others, key=lambda p: p[2] * (0.35 + np.hypot(p[0] - first[0], (p[1] - first[1]) / ratio)))[:2]) if others else first
+
+    def stop(at, towards, pull, zoom):
+        view = cover / zoom
+        middle = (low + high) / 2
+        want = middle + (towards - middle) * pull
+        spare = 0.04 * (high - low)  # this much of the subject may leave the frame
+        a0, a1 = high - view / 2 - spare, low + view / 2 + spare
+        fits = a0 <= a1
+        centre = np.where(fits, np.clip(want, np.minimum(a0, a1), np.maximum(a0, a1)), np.clip(first * 0.7 + want * 0.3, np.minimum(a0, a1), np.maximum(a0, a1)))
+        centre = np.clip(centre, first - view * 0.36, first + view * 0.36)  # the best part never leaves
+        return dict(at=at, x=round(float(centre[0]), 3), y=round(float(centre[1]), 3), zoom=round(float(zoom), 3))
+
+    return [stop(0.0, first, 0.15, far), stop(0.27, first, 0.6, far * 1.10), stop(0.52, second, 0.2, far), stop(0.77, second, 0.6, far * 1.07)]
 
 
 # ---------------------------------------------------------------- painting
@@ -542,7 +536,7 @@ class ArtScene:
         if not split:
             depth = depth + 0.4 * blur(a.masks["saliency"], 40 * unit)
         side = (45 if a.plain else 90) if self.widest < 1 else 12  # how softly the sides end in black
-        rim = smooth(np.minimum(x, w - 1 - x) / unit, 1, side) * smooth(np.minimum(y, h - 1 - y) / unit, 1, 12)
+        rim = smooth(np.minimum(x, w - 1 - x) / unit, 1, side) * smooth(np.minimum(y, h - 1 - y) / unit, 1, side)
         pack = lambda *m: Texture((np.dstack([np.broadcast_to(v, (h, w)) for v in m]).clip(0, 1) * 255 + 0.5).astype("u1"), (False, False), mip=True)  # noqa: E731
         as8 = lambda c: Texture((c * 255 + 0.5).astype("u1"), (False, False), mip=True)  # noqa: E731
         tones = palettes.PALETTES.get(palette)
@@ -570,7 +564,11 @@ class ArtScene:
         if not keys or min(k[3] for k in keys) <= 0:
             raise GlyphflightError("The camera needs at least one stop, and `zoom` has to be above 0.")
         at = np.array([k[0] for k in keys])
-        values = np.array([(k[1], k[2], np.log(k[3])) for k in keys])
+        ratio = self.aspect / (self.size[0] / self.size[1])
+        self.cover = min(1.0, 1 / ratio), min(1.0, ratio)
+        # pull every stop to where the camera can really go, or it would race there and wait at the edge
+        reach = [[max(0.5 - c / k[3] / 2 - 0.016, 0) for c in self.cover] for k in keys]
+        values = np.array([(0.5 + np.clip(k[1] - 0.5, -r[0], r[0]), 0.5 + np.clip(k[2] - 0.5, -r[1], r[1]), np.log(k[3])) for k, r in zip(keys, reach, strict=True)])
         steps = 720
         t = np.arange(steps) / steps
         eased = np.zeros((steps, 3))
@@ -584,8 +582,6 @@ class ArtScene:
         wave = np.fft.rfft(eased, axis=0)  # round off every corner, exactly periodic
         k = np.arange(len(wave))[:, None]
         path = np.fft.irfft(wave * np.exp(-((k / 7.0) ** 2)), steps, axis=0)
-        ratio = self.aspect / (self.size[0] / self.size[1])
-        self.cover = min(1.0, 1 / ratio), min(1.0, ratio)
         zoom = np.exp(path[:, 2])
         view = np.stack([self.cover[0] / zoom, self.cover[1] / zoom], 1)
         room = np.maximum(0.5 - view / 2 - 0.016, 0)
