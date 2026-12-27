@@ -171,7 +171,7 @@ def test_recipes_may_not_point_into_the_network(tmp_path):
         scene.read_recipe(recipe)
 
 
-def test_a_strangers_recipe_gets_its_own_folder(tmp_path, monkeypatch):
+def test_a_strangers_recipe_gets_its_own_folder(tmp_path, monkeypatch, has_gpu):
     monkeypatch.setenv("GLYPHFLIGHT_HOME", str(tmp_path))
     mine = tmp_path / "holiday"
     mine.mkdir()
