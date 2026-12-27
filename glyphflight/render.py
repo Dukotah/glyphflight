@@ -343,8 +343,7 @@ def _run_workers(folder, plan, todo, jobs, meter):
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(Path(__file__).parents[1]), os.environ.get("PYTHONPATH")])))
     env.setdefault("OPENBLAS_NUM_THREADS", "2")
     options = dict(ffmpeg.QUIET)
-    if sys.platform == "win32":
-        options["creationflags"] |= subprocess.BELOW_NORMAL_PRIORITY_CLASS
+    # Normal priority on purpose: Windows hardly runs a below-normal process at all while anything else is busy.
     workers, logs = [], []
 
     def listen(index, stream):

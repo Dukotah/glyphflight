@@ -118,7 +118,7 @@ def _render(scene, out, args, title=None):
     say(f"This will take roughly {clock(guess)}.{hint}")
     say("You can stop with Ctrl+C and run the same command again to continue.")
     start = time.monotonic()
-    render(scene, out, args.parts, jobs, Bar(), preset="veryfast" if args.quick else "medium", **_settings(args))
+    render(scene, out, args.parts, jobs, Bar(), preset="veryfast" if args.quick else "faster", **_settings(args))
     report = check(out, frame_count(scene))
     say(str(report))
     if not report.ok:
