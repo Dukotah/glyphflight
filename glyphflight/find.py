@@ -274,6 +274,7 @@ def _write(path: Path, data: bytes) -> None:
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
+        os.chmod(tmp, 0o644)        # mkstemp keeps files private; a contact sheet is for sharing
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -580,7 +581,8 @@ def _known(phrase: str) -> str | None:
 def parse_prompt(text: str) -> Prompt:
     """Take apart plain words: "a dragon in a storm at night" is a dragon, with storm and night."""
     original = _clean(text, 300)
-    raw = [w for w in re.findall(r"[^\W_]+", re.sub(r"['\u2019]s\b|['\u2019]", "", _plain(original)))][:40]
+    joined = re.sub(r"\s*[&+]\s*|\s*,\s+", " and ", original.strip(" ,&+"))
+    raw = [w for w in re.findall(r"[^\W_]+", re.sub(r"['\u2019]s\b|['\u2019]", "", _plain(joined)))][:40]
     raw = [_spell(w) for w in raw]
 
     # Drop "show me a cool picture of", and "wallpaper" at the end.
@@ -1462,6 +1464,10 @@ def _shelf() -> tuple:
         art = Art(**{k: v for k, v in row.items() if k != "for"})
         rows.append((tuple(frozenset(_gist(name)) for name in row["for"]), art))
     return tuple(rows)
+
+
+def on_shelf(art: Art) -> bool:
+    return any(art.id == a.id for _keys, a in _shelf())
 
 
 def _gist(text) -> list[str]:

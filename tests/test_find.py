@@ -297,7 +297,9 @@ def test_everything_down_gives_nothing_but_notes(monkeypatch):
     def get(*a, **k):
         raise OSError("down")
     monkeypatch.setattr(find, "_get", get)
-    assert find.search("nebula") == []
+    assert find.search("zeppelin") == []
+    assert find.notes()
+    assert all(find.on_shelf(a) for a in find.search("nebula"))
     assert len(find.notes()) == len(find.SOURCES)
 
 

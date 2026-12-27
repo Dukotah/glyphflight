@@ -8,6 +8,7 @@ Files get their real name only when they are complete.
 from __future__ import annotations
 
 import collections
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -183,7 +184,9 @@ def _fingerprint(scene, plan) -> str:
         files.append((recipe.get("art") or {}).get("file"))
     for file in files + [plan["font"]]:
         if file and Path(file).is_file():
-            digest.update(Path(file).read_bytes())
+            with open(file, "rb") as data:  # in pieces: footage can be larger than memory
+                while piece := data.read(1 << 22):
+                    digest.update(piece)
     return digest.hexdigest()
 
 
@@ -231,6 +234,40 @@ def render(
 
     folder = out.with_name(out.stem + ".parts")
     folder.mkdir(exist_ok=True)
+    with _only_one(folder):
+        _render_parts(scene, out, folder, plan, parts, jobs, last - first, font, cell, progress)
+        if not keep_parts:
+            _clear(folder)
+    if not keep_parts:
+        with _ignore_os_errors():
+            (folder / "lock").unlink()
+        with _ignore_os_errors():
+            folder.rmdir()
+    if progress:
+        progress(last - first, last - first, 0.0)
+    return out
+
+
+@contextlib.contextmanager
+def _only_one(folder):
+    """Two renders of the same video at once would spoil each other's parts."""
+    with open(folder / "lock", "a+b") as file:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise GlyphflightError(f"This video is already being rendered by another glyphflight ({folder}).") from None
+        yield
+
+
+def _render_parts(scene, out, folder, plan, parts, jobs, frames, font, cell, progress):
     plan_file = folder / "plan.json"
     if _read_key(plan_file) != plan["key"]:
         _clear(folder)
@@ -247,13 +284,7 @@ def render(
             before = i
     elif todo:
         _run_workers(folder, plan, todo, jobs, meter)
-    _join(names, out, last - first, scene, plan["key"])
-    if not keep_parts:
-        _clear(folder)
-        with _ignore_os_errors():
-            folder.rmdir()
-    meter.finish()
-    return out
+    _join(names, out, frames, scene, plan["key"])
 
 
 class _ignore_os_errors:
@@ -327,9 +358,6 @@ class _Meter:
         left = (now - self.start) / self.worked * ahead if self.worked > 20 else None
         self.callback(self.done, self.total, left)
 
-    def finish(self):
-        self.done = self.total
-        self.show(force=True)
 
 
 # ---------------------------------------------------------------- worker processes
@@ -526,7 +554,7 @@ def _check_video(path, frames):
         (code == 0 and not errors, "decodes without errors" if not errors else f"decode errors: {errors[:300]}"),
         (count == want, f"{count} frames, {count / info['fps']:.1f} s, {info['width']}x{info['height']}"
          + ("" if count == want else f" (expected {want})")),
-        (seam_ok, f"loop point: step {loop:.2f}, neighbours up to {usual:.2f}"),
+        (seam_ok, f"loop point: " + ("joins up" if seam_ok else "jumps") + f" (step {loop:.2f}, usual up to {usual:.2f})"),
         (max(light) > 3, f"brightness {min(light):.0f} to {max(light):.0f} of 255"),
         (_is_faststart(path), "starts playing at once (index at the front)"),
     ]  # fmt: skip
@@ -581,7 +609,7 @@ def _check_scene(scene):
         [
             (total % FORGET == 0, f"{total} frames, {scene.loop:g} s (a multiple of {FORGET / scene.fps:g} s is needed)"),
             (repeatable, "the same frame comes out the same every time"),
-            (seam_ok, f"loop point: step {loop:.2f}, neighbours up to {usual:.2f}"),
+            (seam_ok, f"loop point: " + ("joins up" if seam_ok else "jumps") + f" (step {loop:.2f}, usual up to {usual:.2f})"),
             (calm < 25, f"{calm:.0f}% of the letters change per frame (below 20% looks calm)"),
         ],
         values,

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import io
 from pathlib import Path
 
 import cv2
@@ -21,12 +22,14 @@ from . import animate_palettes as palettes
 from . import animate_shader, flow
 from .animate_analyse import Analysis, analyse, blur, lab, shrink, smooth
 from .engine import DEFAULT_SIZE, FORGET, GlyphflightError, Look, Shader, Texture
+from .scene import check_motion
 
 __all__ = ["Analysis", "ArtScene", "analyse", "explain", "suggest", "MOODS"]
 
 f4 = np.float32
 MOODS = tuple(palettes.MOODS)
 LAYERS = ("flow", "mist", "rain", "snow", "embers", "stars", "lightning", "glow", "water", "pulse", "breathe")
+KNOWN_MASKS = ("subject", "sky", "water", "fire", "blank")  # each also with add_ or cut_ in front
 SIDE = 2000  # longest side kept of the source picture
 SURE = 0.35  # from this confidence on, the subject gets a layer of its own
 LOOK = dict(sharp=2.0, gamma=0.92, ink=1.05, lift=1.3, sat=1.45, black=0.02, pop=1.3)
@@ -52,6 +55,14 @@ def read_moods(mood):
     words = [mood] if isinstance(mood, str) else list(mood)
     words = [w for word in words for w in str(word).lower().replace(",", " ").replace("+", " ").split()]
     return list(dict.fromkeys(w for w in words if w in MOODS))
+
+
+def check_moods(mood):
+    """Say so when a mood is misspelt, rather than quietly ignoring it."""
+    words = [mood] if isinstance(mood, str) else list(mood or ())
+    for word in (w for item in words for w in str(item).lower().replace(",", " ").replace("+", " ").split()):
+        if word not in MOODS:
+            raise _near(word, MOODS, "mood")
 
 
 def suggest(img, art=None, mood=None, seconds=90):
@@ -392,10 +403,14 @@ def _download(url):
 
     from . import find
 
-    path = find._cache("art") / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".img")
+    path = find._cache("art") / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".jpg")
     if not path.is_file():
         try:
-            find._write(path, find._get(url, find.IMAGE_TYPES, find.IMAGE_CAP, time.monotonic() + 180))
+            # Opened with find's limits and saved afresh, so nothing odd is ever kept or decoded twice.
+            image = find._open(find._get(url, find.IMAGE_TYPES, find.IMAGE_CAP, time.monotonic() + 180), 6000)
+            data = io.BytesIO()
+            image.save(data, "JPEG", quality=95, subsampling=0)
+            find._write(path, data.getvalue())
         except (OSError, ValueError) as error:
             raise GlyphflightError(f"Could not download the picture {url}: {error}") from error
     return path
@@ -412,9 +427,11 @@ def read_picture(art):
     data = np.fromfile(path, "u1") if path.exists() else None
     image = cv2.imdecode(data, cv2.IMREAD_COLOR) if data is not None and data.size else None
     if image is None:
-        raise GlyphflightError(f"Could not read the picture {path}.")
+        raise GlyphflightError(f"Could not read the picture {path}. It may be damaged, or not a JPEG, PNG, WebP, TIFF or BMP.")
     if min(image.shape[:2]) < 32:
         raise GlyphflightError(f"The picture {path.name} is too small ({image.shape[1]}x{image.shape[0]}).")
+    if max(image.shape[:2]) > 5 * min(image.shape[:2]):
+        raise GlyphflightError(f"The picture {path.name} is too long and thin ({image.shape[1]}x{image.shape[0]}) to fill a screen. Crop it first.")
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 
@@ -425,7 +442,8 @@ class ArtScene:
         self.recipe, self.size = recipe, tuple(int(v) for v in size)
         art, motion = dict(recipe.get("art", {})), dict(recipe.get("motion", {}))
         look = dict(LOOK, **recipe.get("look", {}))
-        self.fps = int(motion.get("fps", 30))
+        self.fps = check_motion(motion)
+        check_moods(motion.get("mood"))
         self.loop = _tidy(motion.get("seconds", 90), self.fps)
         self.count = int(round(self.loop * self.fps))
         self.name = recipe.get("name") or "".join(c if c.isalnum() else "-" for c in str(art.get("title") or Path(str(art.get("file") or "scene")).stem).lower()).strip("-")[:60]
@@ -470,6 +488,8 @@ class ArtScene:
         a = self.analysis
         h, w = a.masks["subject"].shape
         for name, value in wanted.items():
+            if name not in KNOWN_MASKS and name.partition("_")[2] not in KNOWN_MASKS:
+                raise _near(name, KNOWN_MASKS, "mask")
             if value == "auto":
                 continue
             if name.startswith(("add_", "cut_")) and name[4:] in a.masks:

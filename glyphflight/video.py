@@ -78,6 +78,14 @@ def describe(path) -> str:
     ).stderr.decode(errors="replace")  # fmt: skip
 
 
+def _walk(path) -> str:
+    """ffmpeg's report after going through the whole file without decoding it."""
+    return subprocess.run(
+        [ffmpeg.find(), "-hide_banner", "-nostdin", "-stats", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "null", "-"],
+        capture_output=True, stdin=subprocess.DEVNULL, **ffmpeg.QUIET,
+    ).stderr.decode(errors="replace")  # fmt: skip
+
+
 def probe(path) -> dict:
     """Width, height, fps and duration of a video."""
     text = describe(path)
@@ -85,6 +93,8 @@ def probe(path) -> dict:
     if not size:
         raise GlyphflightError(f"{path} does not look like a video ffmpeg can read.")
     length = re.search(r"Duration: (\d+):(\d+):([\d.]+)", text)
+    if not length:  # some recorders leave the length out; then count it
+        length = re.search(r"time=(\d+):(\d+):([\d.]+)(?!.*time=)", _walk(path), re.S)
     seconds = sum(float(v) * k for v, k in zip(length.groups(), (3600, 60, 1))) if length else 0.0
     rate = re.search(r"([\d.]+) fps", text)
     return {

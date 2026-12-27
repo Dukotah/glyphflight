@@ -151,19 +151,26 @@ def cmd_make(args):
         raise GlyphflightError(f"To render a Python scene use: glyphflight render {what}")
     if kind == ".toml" or (path.is_dir() and (path / "recipe.toml").exists()):
         recipe = scenes.read_recipe(scenes.find(path))
-        folder = Path(args.out).expanduser() if args.out else home() / recipe["name"]
+        source = scenes.find(path).resolve()
+        made_here = source.name == "recipe.toml" and (source.parent / "request.json").exists()
+        folder = Path(args.out).expanduser() if args.out else source.parent if made_here else home() / recipe["name"]
         return _finish(_studied(recipe, folder, args), folder, args)
     if not kind and path.suffix.lower() in scenes.IMAGE_TYPES | scenes.VIDEO_TYPES | {".toml", ".py"}:
         raise GlyphflightError(f"There is no file {path}. Check the name, or drag the file into this window to get its path.")
     if kind and kind not in scenes.IMAGE_TYPES | scenes.VIDEO_TYPES:
-        raise GlyphflightError(f"Cannot use {path.name}. Give a picture, a video, a recipe or some words to search for.")
+        kinds = " ".join(sorted(t[1:] for t in scenes.IMAGE_TYPES | scenes.VIDEO_TYPES))
+        raise GlyphflightError(f"Cannot use {path.name}. Give a picture or video ({kinds}), a recipe, or some words to search for.")
 
+    from .animate import check_moods
+
+    check_moods(args.mood)
     request = {"what": str(path.resolve()) if kind else what, "pick": args.pick or 1, "mood": args.mood}
     folder, again = _folder_for(scenes.slug(path.stem if kind else what), request, args)
     if again:
         say(f"Using the recipe made earlier: {folder / 'recipe.toml'}  (add --fresh to start over)")
         return _finish(_studied(scenes.read_recipe(folder / "recipe.toml"), folder, args), folder, args)
 
+    _ready(folder, args)
     title = args.title or path.stem.replace("_", " ").replace("-", " ")
     if kind in scenes.VIDEO_TYPES:
         recipe = {"name": folder.name, "art": {"file": str(path.resolve()), "title": title}}
@@ -173,6 +180,9 @@ def cmd_make(args):
         scene = _studied(recipe, folder, args)
     else:
         recipe, scene = _from_words(what, folder, args)
+    if (folder / "recipe.toml").exists():  # --fresh: keep what may have been edited by hand
+        os.replace(folder / "recipe.toml", folder / "recipe.old.toml")
+        say(f"The earlier recipe is now {folder / 'recipe.old.toml'}")
     saved = scenes.write_recipe(recipe, folder / "recipe.toml")
     (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
     say(f"Recipe: {saved}  (edit it to change the look and the motion)")
@@ -190,27 +200,51 @@ def _folder_for(name, request, args):
             same = False
         if same:
             return folder, (folder / "recipe.toml").exists() and not args.fresh
+        if args.out and (folder / "recipe.toml").exists() and not args.fresh:
+            raise GlyphflightError(f"{folder} already holds a recipe for something else. Choose another --out folder, or add --fresh to replace it.")
         if args.out or not (folder / "recipe.toml").exists():
             return folder, False
     raise GlyphflightError(f"There are too many folders called {name}. Delete some of them in {home()}.")
 
 
+def _ready(folder, args):
+    """Find out about a wrong option or an unwritable folder now, not after searching and downloading."""
+    from .engine import Lettering
+
+    settings = _settings(args)
+    Lettering(_size(args), settings["cell"], settings["font"])
+    _writable(folder)
+
+
+def _writable(folder):
+    """Raise unless files can be made in `folder`, which need not exist yet. Leaves nothing behind."""
+    import tempfile
+
+    near = folder
+    while not near.exists() and near != near.parent:
+        near = near.parent
+    try:
+        with tempfile.TemporaryFile(dir=near):
+            pass
+    except OSError as error:
+        raise GlyphflightError(f"Cannot write in {folder}: {error.strerror or error}. Choose another folder with --out.") from error
+
+
 def _recipe(file, art, mood, name) -> dict:
     """Study a picture and write a recipe for it."""
-    import numpy as np
-    from PIL import Image, ImageOps
-
     from . import scene as scenes
-    from .animate import suggest
+    from .animate import read_picture, suggest
 
-    Image.MAX_IMAGE_PIXELS = 200_000_000
-    with Image.open(file) as image:
-        image.draft("RGB", (4096, 4096))
-        rgb = np.asarray(ImageOps.exif_transpose(image).convert("RGB"))
-    recipe = suggest(rgb, art, mood=mood)
+    recipe = suggest(read_picture({"file": str(file)}), art, mood=mood)
     recipe["name"] = name
     recipe["art"] = {**{k: v for k, v in recipe.get("art", {}).items() if v}, **{k: v for k, v in art.items() if v}}
     return scenes.settle(recipe)
+
+
+def _own_colours(recipe):
+    """A well-known painting is known by its colours too: keep them, and let the mood only tint the weather."""
+    if recipe["art"].get("ground") == "dark":
+        recipe["look"].update(palette="natural", own_colour=1.0, ground_light=max(0.85, recipe["look"]["ground_light"]))
 
 
 def _studied(recipe, folder, args):
@@ -252,6 +286,8 @@ def _from_words(words, folder, args):
                 "page": art.page, "credit": art.credit,
             }  # fmt: skip
             recipe = _recipe(file, facts, mood, folder.name)
+            if find.on_shelf(art):
+                _own_colours(recipe)
             scene = _studied(recipe, folder, args)
         except Exception as error:  # downloads, odd files, pictures with nothing to work with
             if args.debug:
@@ -262,16 +298,32 @@ def _from_words(words, folder, args):
         if len(arts) > 1:
             say(f"For another picture: --pick 1 to {len(arts)}. To see them all: glyphflight search \"{words}\" --sheet results.jpg")
         return recipe, scene
+    if offline := _offline():
+        raise GlyphflightError(offline)
     raise GlyphflightError(
         f"None of the pictures for '{prompt.subject}' could be used. Try again in a minute, use other words, "
         "or give your own picture: glyphflight my-picture.jpg"
     )
 
 
+def _offline() -> str:
+    """What to say when no collection answered at all, else nothing."""
+    from . import find
+
+    notes = [note for note in find.notes() if note]
+    if len(notes) < 5 or not all("skipped" in note for note in notes):
+        return ""
+    return "None of the art collections could be reached. Is this computer online?\n" + "\n".join(notes)
+
+
 def _nothing_found(prompt) -> str:
     from . import find
 
     notes = [note for note in find.notes() if note]
+    if offline := _offline():
+        return offline
+    if not re.search(r"[a-z]{2}", prompt.subject.lower()):
+        return "The collections are searched in English. Use a word or two, for example: glyphflight dragon"
     skip = {"with", "from", "over", "under", "into", "that", "this", "very", "the", "and"}
     near = [w for w in re.findall(r"\w+", prompt.subject.lower()) if len(w) > 2 and w not in skip]
     near = [w for w in dict.fromkeys(near) if w != prompt.subject.lower()][:3] or ["dragon", "stormy sea", "volcano"]
@@ -323,7 +375,7 @@ def cmd_search(args):
     words = " ".join(args.words)
     arts = find.search(words, args.number)
     if not arts:
-        raise GlyphflightError(f"Nothing usable was found for '{words}'.")
+        raise GlyphflightError(_nothing_found(find.parse_prompt(words)))
     for number, art in enumerate(arts, 1):
         say(f"{number:3d}. {_describe(art)}\n     {art.page}")
     if args.sheet:
@@ -449,11 +501,21 @@ def cmd_doctor(args):
     else:
         hint = f"Install Lively Wallpaper: {LIVELY_PAGE}" if sys.platform == "win32" else "`glyphflight install` will explain the options."
         line(None, "wallpaper", f"no wallpaper program found. {hint}")
-    line(True, "folder", str(home()))
+    try:
+        _writable(home())
+        line(True, "folder", str(home()))
+    except GlyphflightError as error:
+        line(False, "folder", str(error))
     return 0 if good else 1
 
 
 # ---------------------------------------------------------------- the command line
+
+
+def _counting(text) -> int:
+    if not re.fullmatch(r"0*[1-9]\d{0,5}", text):
+        raise argparse.ArgumentTypeError(f"'{text}' should be a whole number from 1 up")
+    return int(text)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -472,15 +534,15 @@ def build_parser() -> argparse.ArgumentParser:
     look.add_argument("--font", help="a fixed-width .ttf or .otf file (default: DejaVu Sans Mono Bold)")
     look.add_argument("--cell", help="letter size in pixels, for example 6x12 (default: fits the screen)")
     work = argparse.ArgumentParser(add_help=False)
-    work.add_argument("--jobs", type=int, help="parts rendered at the same time; fewer needs less memory")
-    work.add_argument("--parts", type=int, help="pieces the loop is cut into (default: one per 10 s)")
+    work.add_argument("--jobs", type=_counting, help="parts rendered at the same time; fewer needs less memory")
+    work.add_argument("--parts", type=_counting, help="pieces the loop is cut into (default: one per 10 s)")
     work.add_argument("--quick", action="store_true", help=f"a {QUICK_SECONDS}-second loop, encoded fast")
     length = argparse.ArgumentParser(add_help=False)
     length.add_argument("--seconds", type=float, help="length of the loop")
 
     make = commands.add_parser("make", parents=[look, work, length], help="make a wallpaper from words, a picture, a video or a recipe")
     make.add_argument("what", nargs="+", help='"dragon", picture.jpg, video.mp4 or recipe.toml')
-    make.add_argument("--pick", type=int, metavar="N", help="use the Nth search result (default: the best that works)")
+    make.add_argument("--pick", type=_counting, metavar="N", help="use the Nth search result (default: the best that works)")
     make.add_argument("--mood", help="storm, fire, mist, sea, night, gold ... (default: from your words and the picture)")
     make.add_argument("--fresh", action="store_true", help="ignore a recipe made earlier for the same words")
     make.add_argument("--title", help="title for your own picture or video")
@@ -491,7 +553,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     search = commands.add_parser("search", help="look for art that is free to use")
     search.add_argument("words", nargs="+")
-    search.add_argument("-n", "--number", type=int, default=12)
+    search.add_argument("-n", "--number", type=_counting, default=12)
     search.add_argument("--sheet", metavar="FILE", help="save the results as one picture, for example results.jpg")
     search.set_defaults(run=cmd_search)
 

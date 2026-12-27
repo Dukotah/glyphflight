@@ -24,7 +24,10 @@ def parse_size(text) -> tuple[int, int]:
     match = re.fullmatch(r"(\d{3,5})\s*[x*,]\s*(\d{3,5})", text)
     if not match:
         raise GlyphflightError(f"'{text}' is not a size. Write 1920x1080, or one of: screen, {', '.join(NAMED)}.")
-    return int(match[1]) // 2 * 2, int(match[2]) // 2 * 2
+    width, height = int(match[1]) // 2 * 2, int(match[2]) // 2 * 2
+    if min(width, height) < 160 or max(width, height) > 8192:
+        raise GlyphflightError(f"'{text}' is out of range. The short side needs at least 160 pixels, the long side at most 8192.")
+    return width, height
 
 
 def detect() -> tuple[int, int] | None:

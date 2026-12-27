@@ -68,6 +68,8 @@ class Look:
                 near = difflib.get_close_matches(key, known, 1)
                 hint = f" Did you mean '{near[0]}'?" if near else f" Known: {', '.join(sorted(known))}."
                 raise GlyphflightError(f"Unknown setting '{key}' in [look].{hint}")
+            if key != "ground" and (isinstance(values[key], bool) or not isinstance(values[key], (int, float))):
+                raise GlyphflightError(f"'{key}' in [look] should be a number, not {values[key]!r}.")
         if "ground" in values:
             values["ground"] = tuple(values["ground"])
         return cls(**values)

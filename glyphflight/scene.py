@@ -12,6 +12,8 @@ Python scenes are programs. Loading one runs it, so only load files you trust.
 from __future__ import annotations
 
 import contextlib
+import unicodedata
+import difflib
 import importlib.util
 import os
 import re
@@ -47,14 +49,35 @@ def frame_count(scene) -> int:
     return int(round(scene.loop * scene.fps))
 
 
+def check_motion(motion: dict) -> int:
+    """Refuse misspelt or impossible [motion] settings; returns the frame rate."""
+    known = ("seconds", "fps", "mood", "start", "fade")
+    for key, value in motion.items():
+        if key not in known:
+            near = difflib.get_close_matches(key, known, 1)
+            raise GlyphflightError(f"Unknown setting '{key}' in [motion]." + (f" Did you mean '{near[0]}'?" if near else f" Known: {', '.join(known)}."))
+        if key != "mood" and (isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 3600):
+            raise GlyphflightError(f"[motion] {key} should be a number from 0 to 3600, not {value!r}.")
+    fps = int(motion.get("fps", 30))
+    if not 5 <= fps <= 120:
+        raise GlyphflightError(f"[motion] fps should be between 5 and 120, not {fps}.")
+    return fps
+
+
 def tidy_loop(seconds, fps=30) -> float:
     """The nearest loop length of whole letter cycles (2.5 s at 30 fps), at least one."""
     cycle = FORGET / fps
     return max(1, round(seconds / cycle)) * cycle
 
 
+_RESERVED = {"con", "prn", "aux", "nul", *(f"{port}{n}" for port in ("com", "lpt") for n in range(10))}  # not allowed on Windows
+
+
 def slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:60] or "scene"
+    """A name that is safe as a file or folder everywhere. It can never lead out of its folder."""
+    plain = unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode()
+    name = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60].strip("-") or "scene"
+    return name + "-scene" if name in _RESERVED else name
 
 
 # ---------------------------------------------------------------- finding and loading
@@ -90,7 +113,8 @@ def read_recipe(path) -> dict:
         recipe = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise GlyphflightError(f"{path.name} is not a valid recipe: {error}") from error
-    recipe.setdefault("name", slug(path.parent.name if path.stem == "recipe" else path.stem))
+    # Results are written under this name, and recipes come from strangers: "/home/you/holiday" must not get through.
+    recipe["name"] = slug(recipe.get("name") or (path.parent.name if path.stem == "recipe" else path.stem))
     return _resolve(recipe, path.resolve().parent)
 
 
@@ -220,7 +244,7 @@ class VideoScene:
         self.name = recipe.get("name") or slug(Path(art["file"]).stem)
         self.credit = art.get("credit", "")
         self.look = Look.from_dict(recipe.get("look", {}))
-        self.fps = int(motion.get("fps", 30))
+        self.fps = check_motion(motion)
         start = float(motion.get("start", 0))
         info = video.probe(art["file"])
         available = info["seconds"] - start
