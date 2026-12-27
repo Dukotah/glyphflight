@@ -1,0 +1,15 @@
+name: Something went wrong
+description: An error, or a result that looks broken
+labels: [bug]
+body:
+  - type: input
+    id: command
+    attributes: {label: The command you typed}
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "Paste the message, or add a screenshot"}
+    validations: {required: true}
+  - type: textarea
+    id: doctor
+    attributes: {label: What `glyphflight doctor` says, render: text}

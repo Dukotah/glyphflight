@@ -36,6 +36,12 @@ dev = ["pytest>=7"]
 [project.scripts]
 glyphflight = "glyphflight.cli:main"
 
+[project.urls]
+Homepage = "https://dukotah.github.io/glyphflight/"
+Source = "https://github.com/Dukotah/glyphflight"
+Issues = "https://github.com/Dukotah/glyphflight/issues"
+Changelog = "https://github.com/Dukotah/glyphflight/blob/main/CHANGELOG.md"
+
 [tool.setuptools]
 packages = ["glyphflight"]
 

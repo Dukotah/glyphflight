@@ -1,23 +1,31 @@
 # Glyphflight
 
-Type what you want to see. Get a living wallpaper made of letters.
+**Type what you want to see. Get a living wallpaper made of letters.**
 
 ```
-glyphflight "a dragon in a storm at night"
+glyphflight "a ship in a storm"
 ```
 
-About 180 common wishes, from "the great wave" to "black hole", are answered from a hand-picked shelf of famous works. For anything else Glyphflight searches open museum and space collections for a picture that is free to use. Then it sets it moving (mist, rain, fire, water, a slow camera), redraws every frame in tens of thousands of small coloured letters, and saves a video that loops without a visible join. On Windows it can hand the result to [Lively Wallpaper](https://github.com/rocksdanister/lively).
+[![A samurai mask, a kraken, Medusa and a volcano, all moving, all drawn in coloured letters](docs/media/banner.webp)](https://dukotah.github.io/glyphflight/)
 
-It does not generate images. Everything you see started as a real painting, print, photo or scan, and the credit is saved next to the video.
+**[See 22 of them moving](https://dukotah.github.io/glyphflight/)**. Those were directed by hand with this engine. The six below came straight from one command each, using artworks from its hand-picked shelf:
+
+![Automatic results: a lion, a stag, Medusa, a ship in a storm, a frog and a steam train](docs/media/automatic.jpg)
+
+- **Real art, not generated.** Every picture started as a painting, print, photo or scan that is free to use, and the credit is saved next to your video.
+- **It moves.** Rain, mist, embers, water, a breathing subject and a slow camera, in a loop without a visible join.
+- **Your own pictures work too.** `glyphflight my-dog.jpg --mood storm`
+- **It is only a video once made.** Nothing is computed while your wallpaper plays.
+- **No account, no key, no AI service.** It runs on your computer and only goes online to look for art.
+
+About 190 common wishes, from "the great wave" to "black hole", are answered from a hand-picked shelf of famous works. For anything else Glyphflight searches open museum and space collections, and says so when nothing really fits. On Windows it can hand the result to [Lively Wallpaper](https://github.com/rocksdanister/lively).
 
 ## Install
 
 You need Python 3.10 or newer and a graphics chip with OpenGL 3.3 (almost any from the last ten years).
 
 ```
-git clone REPO_URL
-cd glyphflight
-pip install .
+pip install https://github.com/Dukotah/glyphflight/releases/download/v0.1.0/glyphflight-0.1.0-py3-none-any.whl
 glyphflight doctor
 ```
 
@@ -62,6 +70,12 @@ For full control, write a Python scene: `frame(n)` returns a picture and Glyphfl
 - Search in English, and expect old things: museums have dragons, storms and saints, but few racing cars. If nothing fits, use your own picture.
 - The gallery pieces were directed by hand. Automatic ones are simpler.
 - Tested on Windows 11 and on Linux (under WSL). macOS is untested. Setting the wallpaper is automatic only through Lively on Windows; mpvpaper and xwinwrap support on Linux is untested.
+
+## Join in
+
+- Made something good? Post it, with its recipe, in the [show and tell thread](https://github.com/Dukotah/glyphflight/discussions).
+- Know a free picture that beats the one you got? [Suggest it](https://github.com/Dukotah/glyphflight/issues/new/choose). Better art for robot, tornado, wizard, lobster and Mars is wanted most.
+- To work on the code: clone the repository, `pip install -e ".[dev]"`, then `pytest`.
 
 ## Licences
 

@@ -1,0 +1,12 @@
+name: Suggest a better picture
+description: You asked for something and know a free work that shows it better
+labels: [art]
+body:
+  - type: input
+    id: words
+    attributes: {label: The words you typed, placeholder: tornado}
+    validations: {required: true}
+  - type: input
+    id: link
+    attributes: {label: Link to the picture's own page, description: "A museum or Wikimedia Commons page that states the licence (public domain, CC0 or CC BY)"}
+    validations: {required: true}
