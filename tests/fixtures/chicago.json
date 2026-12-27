@@ -1,0 +1,178 @@
+{
+ "data": [
+  {
+   "_score": 58.323696,
+   "id": 15468,
+   "title": "Saint George and the Dragon",
+   "thumbnail": {
+    "width": 6524,
+    "height": 10455,
+    "alt_text": "St. George on white horse, piercing green, gold dragon"
+   },
+   "date_display": "1434–35",
+   "credit_line": "Gift of Mrs. Richard E. Danielson and Mrs. Chauncey McCormick",
+   "is_public_domain": true,
+   "artwork_type_title": "Painting",
+   "artist_title": "Bernat Martorell",
+   "term_titles": [
+    "painting",
+    "Renaissance",
+    "painting (image making)",
+    "tempera",
+    "knights",
+    "tempera",
+    "woman",
+    "weapons",
+    "trees",
+    "towns",
+    "spears",
+    "rocks",
+    "ram",
+    "queens",
+    "nobility",
+    "lizards",
+    "king",
+    "horse",
+    "figures",
+    "Christianity",
+    "Christian subjects",
+    "cave",
+    "bones",
+    "Gothic (medieval)",
+    "15th century",
+    "painting techniques",
+    "painting",
+    "wood (plant material)",
+    "plant material",
+    "painting",
+    "paint",
+    "organic material",
+    "spanish",
+    "paint",
+    "european painting",
+    "panel (wood)",
+    "mythology",
+    "dragons",
+    "horses",
+    "royalty",
+    "castles",
+    "religion",
+    "Century of Progress",
+    "world's fairs",
+    "Chicago World's Fairs",
+    "animals"
+   ],
+   "subject_titles": [
+    "knights",
+    "woman",
+    "weapons",
+    "trees",
+    "towns",
+    "spears",
+    "rocks",
+    "ram",
+    "queens",
+    "nobility",
+    "lizards",
+    "king",
+    "horse",
+    "figures",
+    "Christianity",
+    "Christian subjects",
+    "cave",
+    "bones",
+    "mythology",
+    "dragons",
+    "horses",
+    "royalty",
+    "castles",
+    "religion",
+    "Century of Progress",
+    "world's fairs",
+    "Chicago World's Fairs",
+    "animals"
+   ],
+   "image_id": "8a0e4ac9-43ea-bc3e-884b-ee27f8a10501",
+   "copyright_notice": null
+  },
+  {
+   "_score": 36.729164,
+   "id": 19386,
+   "title": "Susano-o no Mikoto Killing the Eight-headed Dragon",
+   "thumbnail": {
+    "width": 1435,
+    "height": 3000,
+    "alt_text": "A work made of color woodblock print; hosoban."
+   },
+   "date_display": "1748",
+   "credit_line": "Clarence Buckingham Collection",
+   "is_public_domain": true,
+   "artwork_type_title": "Print",
+   "artist_title": "Torii Kiyomasu II",
+   "term_titles": [
+    "woodblock print",
+    "Japanese (culture or style)",
+    "print",
+    "asian art"
+   ],
+   "image_id": "a800cdc8-337e-0cf5-a238-83ce62576eda",
+   "subject_titles": [],
+   "copyright_notice": null
+  },
+  {
+   "_score": 36.642933,
+   "id": 3687,
+   "title": "St. George Killing the Dragon",
+   "thumbnail": {
+    "width": 2336,
+    "height": 3504,
+    "alt_text": "A work made of engraving on ivory laid paper."
+   },
+   "date_display": "15th century",
+   "credit_line": "Bequest of Mrs. Potter Palmer, Jr.",
+   "is_public_domain": true,
+   "artwork_type_title": "Print",
+   "artist_title": "Master B with Two Crossed Daggers",
+   "term_titles": [
+    "engraving",
+    "paper (fiber product)",
+    "print",
+    "prints and drawing"
+   ],
+   "image_id": "754066c0-cda2-d591-5dc7-a8c6ed97f0e5",
+   "subject_titles": [],
+   "copyright_notice": null
+  },
+  {
+   "_score": 36.54664,
+   "id": 102164,
+   "title": "The Dragon Devouring the Companions of Cadmus",
+   "thumbnail": {
+    "width": 2637,
+    "height": 2155,
+    "alt_text": "A work made of engraving of black in on ivory laid paper."
+   },
+   "date_display": "1588",
+   "credit_line": "Prints and Drawing Club",
+   "is_public_domain": true,
+   "artwork_type_title": "Print",
+   "artist_title": "Hendrick Goltzius",
+   "term_titles": [
+    "engraving",
+    "paper (fiber product)",
+    "print",
+    "prints and drawing",
+    "mythology"
+   ],
+   "subject_titles": [
+    "mythology"
+   ],
+   "image_id": "890a60f8-b714-5c93-ff1a-37b9180fcd54",
+   "copyright_notice": null
+  }
+ ],
+ "config": {
+  "iiif_url": "https://www.artic.edu/iiif/2",
+  "website_url": "https://www.artic.edu"
+ }
+}

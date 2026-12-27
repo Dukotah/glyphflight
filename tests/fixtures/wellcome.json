@@ -1,0 +1,152 @@
+{
+ "results": [
+  {
+   "id": "y7ymnaab",
+   "locations": [
+    {
+     "url": "https://iiif.wellcomecollection.org/image/V0023075/info.json",
+     "credit": "Wellcome Collection",
+     "license": {
+      "id": "pdm",
+      "type": "License",
+      "label": "Public Domain Mark",
+      "url": "https://creativecommons.org/share-your-work/public-domain/pdm/"
+     },
+     "accessConditions": [
+      {
+       "method": {
+        "id": "view-online",
+        "type": "AccessMethod",
+        "label": "View online"
+       },
+       "status": {
+        "id": "open",
+        "type": "AccessStatus",
+        "label": "Open"
+       },
+       "type": "AccessCondition"
+      }
+     ],
+     "locationType": {
+      "id": "iiif-image",
+      "type": "LocationType",
+      "label": "IIIF Image API"
+     },
+     "type": "DigitalLocation"
+    }
+   ],
+   "source": {
+    "id": "zxqyy6ra",
+    "title": "A winged dragon. Woodcut.",
+    "type": "Work",
+    "contributors": []
+   }
+  },
+  {
+   "id": "gj8jhj5j",
+   "locations": [
+    {
+     "url": "https://iiif.wellcomecollection.org/image/B0008752/info.json",
+     "credit": "Lauren Holden",
+     "license": {
+      "id": "cc-by",
+      "type": "License",
+      "label": "Attribution 4.0 International (CC BY 4.0)",
+      "url": "http://creativecommons.org/licenses/by/4.0/"
+     },
+     "accessConditions": [
+      {
+       "method": {
+        "id": "view-online",
+        "type": "AccessMethod",
+        "label": "View online"
+       },
+       "status": {
+        "id": "open",
+        "type": "AccessStatus",
+        "label": "Open"
+       },
+       "type": "AccessCondition"
+      }
+     ],
+     "locationType": {
+      "id": "iiif-image",
+      "type": "LocationType",
+      "label": "IIIF Image API"
+     },
+     "type": "DigitalLocation"
+    }
+   ],
+   "source": {
+    "id": "uwxyuds2",
+    "title": "Bearded dragon (Pogona vitticeps) skeleton",
+    "type": "Work",
+    "contributors": [
+     {
+      "agent": {
+       "id": "q6vuwn5r",
+       "label": "Lauren Holden",
+       "identifiers": [
+        {
+         "value": "lauren holden",
+         "type": "Identifier",
+         "identifierType": {
+          "id": "label-derived",
+          "type": "IdentifierType",
+          "label": "Identifier derived from the label of the referent"
+         }
+        }
+       ],
+       "type": "Agent"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mzpeumxc",
+   "locations": [
+    {
+     "url": "https://iiif.wellcomecollection.org/image/L0086427/info.json",
+     "credit": "Wellcome Collection",
+     "license": {
+      "id": "cc-by",
+      "type": "License",
+      "label": "Attribution 4.0 International (CC BY 4.0)",
+      "url": "http://creativecommons.org/licenses/by/4.0/"
+     },
+     "accessConditions": [
+      {
+       "method": {
+        "id": "view-online",
+        "type": "AccessMethod",
+        "label": "View online"
+       },
+       "status": {
+        "id": "open",
+        "type": "AccessStatus",
+        "label": "Open"
+       },
+       "type": "AccessCondition"
+      }
+     ],
+     "locationType": {
+      "id": "iiif-image",
+      "type": "LocationType",
+      "label": "IIIF Image API"
+     },
+     "type": "DigitalLocation"
+    }
+   ],
+   "source": {
+    "id": "sp6uqcuy",
+    "title": "Wodocut of a seven-headed dragon, 1697.",
+    "type": "Work",
+    "contributors": []
+   }
+  }
+ ]
+}

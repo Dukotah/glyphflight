@@ -1,0 +1,36 @@
+{
+ "objectID": 437742,
+ "isPublicDomain": true,
+ "primaryImage": "https://images.metmuseum.org/CRDImages/ep/original/DP-24152-001.jpg",
+ "primaryImageSmall": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-24152-001.jpg",
+ "objectName": "Painting",
+ "title": "Saint Michael and the Dragon",
+ "artistDisplayName": "Spanish (Valencian) Painter(?)",
+ "objectDate": "ca. 1405",
+ "medium": "Tempera on wood, gold ground",
+ "creditLine": "Rogers Fund, 1912",
+ "classification": "Paintings",
+ "rightsAndReproduction": "",
+ "tags": [
+  {
+   "term": "Shields",
+   "AAT_URL": "http://vocab.getty.edu/page/aat/300036869",
+   "Wikidata_URL": "https://www.wikidata.org/wiki/Q131559"
+  },
+  {
+   "term": "Swords",
+   "AAT_URL": "http://vocab.getty.edu/page/aat/300037048",
+   "Wikidata_URL": "https://www.wikidata.org/wiki/Q12791"
+  },
+  {
+   "term": "Dragons",
+   "AAT_URL": "http://vocab.getty.edu/page/aat/300375726",
+   "Wikidata_URL": "https://www.wikidata.org/wiki/Q7559"
+  },
+  {
+   "term": "Saint Michael",
+   "AAT_URL": null,
+   "Wikidata_URL": "https://www.wikidata.org/wiki/Q45581"
+  }
+ ]
+}
