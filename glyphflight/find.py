@@ -18,6 +18,7 @@ HTTP proxies are not used.
 """
 from __future__ import annotations
 
+import dataclasses
 import functools
 import hashlib
 import html
@@ -547,7 +548,7 @@ _SLIPS = {"teh": "the", "nite": "night", "wiht": "with", "adn": "and", "thru": "
 def _spell(w: str) -> str:
     if w in _SLIPS:
         return _SLIPS[w]
-    if len(w) < 4 or w in _VOCAB or _stem(w) in _VOCAB or w.isdigit():
+    if len(w) < 4 or w in _VOCAB or _stem(w) in _VOCAB or w.isdigit() or w in _shelf_words():
         return w
     if len(w) == 4:             # too short to guess at, except for one missing letter
         return next((v for v in _BY_LETTER.get(w[0], ()) if len(v) == 5 and any(
@@ -1456,14 +1457,34 @@ def _with_shelf(found: list[Art], prompt: Prompt) -> list[Art]:
 @functools.lru_cache(maxsize=1)
 def _shelf() -> tuple:
     """((keys, Art), ...) from shelf.json; each key is a set of word stems."""
+    fields = {f.name for f in dataclasses.fields(Art)}
     path = Path(__file__).with_name("shelf.json")
     if not path.is_file():
         return ()
     rows = []
     for row in json.loads(path.read_text(encoding="utf-8")):
-        art = Art(**{k: v for k, v in row.items() if k != "for"})
+        art = Art(**{k: v for k, v in row.items() if k in fields})
+        _hints[art.id] = {k: row[k] for k in ("aim", "ground") if k in row}
+        _names[art.id] = row["for"]
         rows.append((tuple(frozenset(_gist(name)) for name in row["for"]), art))
     return tuple(rows)
+
+
+@functools.lru_cache(1)
+def _shelf_words() -> frozenset:
+    """Every word a shelf picture answers to: spelt right by definition."""
+    _shelf()
+    return frozenset(w for names in _names.values() for name in names for w in _plain(name).split())
+
+
+_hints: dict = {}
+_names: dict = {}
+
+
+def hints(art: Art) -> dict:
+    """What was noted by hand about a shelf picture: `aim`, the (x, y) that matters most, and `ground`."""
+    _shelf()
+    return _hints.get(art.id, {})
 
 
 def on_shelf(art: Art) -> bool:
@@ -1511,6 +1532,13 @@ def _allowed(a: Art) -> bool:
         a.license) is not None
 
 
+def _scaled(art: Art) -> str:
+    """A scaled copy of a Wikimedia original: that server often refuses originals but still hands out copies."""
+    m = re.fullmatch(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w/\w\w)/([^/?]+\.(?:jpe?g|png))", art.image_url, re.I)
+    wide = max((w for w in (960, 1280, 1920) if w < art.width), default=0)
+    return f"https://thumb.wikimedia.org/wikipedia/commons/thumb/{m[1]}/{m[2]}/{wide}px-{m[2]}" if m and wide else ""
+
+
 def fetch(art: Art, max_side: int = 6000) -> Path:
     """Download a picture once; returns a JPEG path. Credit is beside it as .json."""
     if not _allowed(art):
@@ -1522,7 +1550,13 @@ def fetch(art: Art, max_side: int = 6000) -> Path:
     side = path.with_suffix(".json")
     if path.is_file() and side.is_file():
         return path
-    data = _get(art.image_url, IMAGE_TYPES, IMAGE_CAP, time.monotonic() + 180)
+    try:
+        data = _get(art.image_url, IMAGE_TYPES, IMAGE_CAP, time.monotonic() + 180)
+    except OSError:
+        smaller = _scaled(art)
+        if not smaller:
+            raise
+        data = _get(smaller, IMAGE_TYPES, IMAGE_CAP, time.monotonic() + 120)
     im = _open(data, max_side)
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=95, subsampling=0, icc_profile=None)

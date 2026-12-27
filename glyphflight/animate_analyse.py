@@ -398,7 +398,7 @@ WORDS = {
     "fire": "fire burning blaze flame volcano vesuvius eruption hell inferno lava pandemonium devil demon apocalypse phoenix",
     "storm": "storm tempest lightning thunder rain shipwreck wreck hurricane gale battle war kraken",
     "sea": "sea ocean wave ship boat fish whale harbour harbor shipwreck octopus squid mermaid coast jellyfish coral underwater",
-    "night": "night moon star nebula galaxy space astronaut earth saturn jupiter comet constellation milky planet skeleton skull death ghost owl bat",
+    "night": "night moon rocket star nebula galaxy space astronaut earth saturn jupiter comet constellation milky planet skeleton skull death ghost owl bat",
     "snow": "snow winter blizzard frost ice arctic sleigh skating",
     "mist": "mist fog cloud dawn mountain fuji landscape waterfall forest crane",
     "gold": "gold golden king queen emperor sun saint angel tiger lion portrait autumn buddha goddess",

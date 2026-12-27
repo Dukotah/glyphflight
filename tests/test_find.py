@@ -537,3 +537,39 @@ def test_a_slow_line_gets_a_second_more_patient_try(monkeypatch):
         return [] if patience == 1 else [art()]
     monkeypatch.setattr(find, "_search", once)
     assert find.search("angel") and tries == [1, 2.5]
+
+
+def test_a_refused_original_is_fetched_as_a_scaled_copy(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLYPHFLIGHT_CACHE", str(tmp_path))
+    art = next(a for _k, a in find._shelf() if "//upload.wikimedia.org" in a.image_url and a.width > 1000)
+    asked, data = [], io.BytesIO()
+    Image.new("RGB", (960, 1200), (200, 90, 20)).save(data, "JPEG")
+
+    def get(url, *a, **k):
+        asked.append(url)
+        if "//upload." in url:
+            raise OSError("429")
+        return data.getvalue()
+
+    monkeypatch.setattr(find, "_get", get)
+    assert find.fetch(art).is_file()
+    assert "/thumb/" in asked[1] and "px-" in asked[1]
+
+
+def test_words_on_the_shelf_are_never_respelt():
+    for phrase in ("the scream", "plane", "starry night", "yin"):
+        find.parse_prompt(phrase)
+    assert find.from_shelf(find.parse_prompt("the scream"))[0][0].title == "The Scream"
+
+
+def test_shelf_is_complete():
+    import json
+    from pathlib import Path
+
+    rows = json.loads(Path(find.__file__).with_name("shelf.json").read_text(encoding="utf-8"))
+    for row in rows:
+        assert row["for"] and row["title"] and row["page"].startswith("https://") and find._allowed(find.Art(**{k: v for k, v in row.items() if k not in ("for", "aim", "ground")}))
+        assert row.get("ground", "dark") in ("dark", "paper", "line")
+        assert "aim" not in row or all(0 < v < 1 for v in row["aim"])
+        for name in row["for"]:
+            assert find.from_shelf(find.parse_prompt(name))[0], name

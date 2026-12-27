@@ -72,7 +72,7 @@ def suggest(img, art=None, mood=None, seconds=90):
     unknown words are ignored. A mood that was asked for is made plain to see.
     """
     title = str(_get(art, "title") or "") if art is not None else ""
-    a = analyse(img, title)
+    a = analyse(img, title, ground=_get(art, "ground") if art is not None else None)
     asked = read_moods(mood)
     moods = asked or [a.mood]
     sure = a.confidence
@@ -135,7 +135,7 @@ def suggest(img, art=None, mood=None, seconds=90):
     haze = max({"mist": 1.3, "storm": 0.9, "sea": 0.9, "fire": 0.8, "gold": 0.7, "snow": 0.7, "night": 0.5}[m] for m in moods)
     layer("mist", haze * (1.2 if asked else 1.0) * (0.6 if a.kind == "space" and not asked else 1.0), weather if "mist" not in moods else "ground" if split else "all")
     recipe["layer"] = layers
-    recipe["camera"] = _path(a, split)
+    recipe["camera"] = _path(a, split, _get(art, "aim") if art is not None else None)
     return recipe
 
 
@@ -145,8 +145,11 @@ def _dusk(moods, asked):
     return round(light if asked else (1 + light) / 2, 2)
 
 
-def _path(a, split):
-    """Four stops of a slow closed walk: wide, a little closer, wide, a little closer. The subject stays in sight."""
+def _path(a, split, aim=None):
+    """Four stops of a slow closed walk: wide, a little closer, wide, a little closer. The subject stays in sight.
+
+    aim: the point of the whole picture that matters most, when somebody has looked at it.
+    """
     H, W = a.picture.shape[:2]
     ratio = W / H / 1.6  # below 1: taller than the screen
     cover = np.array([min(1.0, 1 / ratio), min(1.0, ratio)])  # what zoom 1 shows
@@ -161,6 +164,9 @@ def _path(a, split):
         if 0.94 < far < 1.03:
             far = 1.03  # no slivers of black at the sides
     first = np.array(a.focus[0][:2])
+    if aim is not None:
+        x0, y0, x1, y1 = a.crop
+        first = np.clip([(aim[0] - x0) / (x1 - x0), (aim[1] - y0) / (y1 - y0)], 0.02, 0.98)
     others = [p for p in a.focus[1:]]
     second = np.array(max(others, key=lambda p: p[2] * (0.35 + np.hypot(p[0] - first[0], (p[1] - first[1]) / ratio)))[:2]) if others else first
 
@@ -173,6 +179,11 @@ def _path(a, split):
         fits = a0 <= a1
         centre = np.where(fits, np.clip(want, np.minimum(a0, a1), np.maximum(a0, a1)), np.clip(first * 0.7 + want * 0.3, np.minimum(a0, a1), np.maximum(a0, a1)))
         centre = np.clip(centre, first - view * 0.36, first + view * 0.36)  # the best part never leaves
+        if aim is not None:
+            centre = np.clip(centre, first - view * [0.2, 0.12], first + view * [0.2, 0.16])
+        elif not land and high[1] - low[1] > view[1]:
+            # Taller than the screen: what stands upright has its face at the top, and that must not be cut off.
+            centre[1] = min(centre[1], low[1] + view[1] * 0.5 + 0.12 * (high[1] - low[1] - view[1]))
         return dict(at=at, x=round(float(centre[0]), 3), y=round(float(centre[1]), 3), zoom=round(float(zoom), 3))
 
     near = 1.10 if land or not split else 1.06

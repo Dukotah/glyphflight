@@ -230,12 +230,12 @@ def _writable(folder):
         raise GlyphflightError(f"Cannot write in {folder}: {error.strerror or error}. Choose another folder with --out.") from error
 
 
-def _recipe(file, art, mood, name) -> dict:
+def _recipe(file, art, mood, name, hints=None) -> dict:
     """Study a picture and write a recipe for it."""
     from . import scene as scenes
     from .animate import read_picture, suggest
 
-    recipe = suggest(read_picture({"file": str(file)}), art, mood=mood)
+    recipe = suggest(read_picture({"file": str(file)}), {**art, **(hints or {})}, mood=mood)
     recipe["name"] = name
     recipe["art"] = {**{k: v for k, v in recipe.get("art", {}).items() if v}, **{k: v for k, v in art.items() if v}}
     return scenes.settle(recipe)
@@ -285,7 +285,7 @@ def _from_words(words, folder, args):
                 "year": str(art.year), "license": art.license, "license_url": art.license_url,
                 "page": art.page, "credit": art.credit,
             }  # fmt: skip
-            recipe = _recipe(file, facts, mood, folder.name)
+            recipe = _recipe(file, facts, mood, folder.name, find.hints(art))
             if find.on_shelf(art):
                 _own_colours(recipe)
             scene = _studied(recipe, folder, args)

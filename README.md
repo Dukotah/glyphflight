@@ -6,7 +6,7 @@ Type what you want to see. Get a living wallpaper made of letters.
 glyphflight "a dragon in a storm at night"
 ```
 
-Glyphflight looks through open museum and space collections for a picture that is free to use, sets it moving (mist, rain, fire, water, a slow camera), redraws every frame in tens of thousands of small coloured letters, and saves a video that loops without a visible join. On Windows it can hand the result to [Lively Wallpaper](https://github.com/rocksdanister/lively).
+About 180 common wishes, from "the great wave" to "black hole", are answered from a hand-picked shelf of famous works. For anything else Glyphflight searches open museum and space collections for a picture that is free to use. Then it sets it moving (mist, rain, fire, water, a slow camera), redraws every frame in tens of thousands of small coloured letters, and saves a video that loops without a visible join. On Windows it can hand the result to [Lively Wallpaper](https://github.com/rocksdanister/lively).
 
 It does not generate images. Everything you see started as a real painting, print, photo or scan, and the credit is saved next to the video.
 
@@ -33,16 +33,20 @@ glyphflight doctor
 | `glyphflight make clip.mp4` | A video turned into letters |
 | `glyphflight search octopus` | The candidates, with licences |
 | `glyphflight make octopus --pick 3` | Your choice from that search |
+| `glyphflight make "dragon" --preview` | Four still moments and the recipe, no video. About a minute |
 | `glyphflight make "dragon" --quick` | A 15-second loop, for a fast look |
+| `glyphflight make "dragon" --size 4k` | Another size; without it, the size of your screen |
 | `glyphflight make "dragon" --install` | Sets it as your wallpaper when done |
 
 Moods: storm, fire, mist, sea, night, gold, snow. Leave `--mood` out and it goes by your words and the picture.
 
-Rendering uses your processor and graphics chip hard for a few minutes. After that you are only playing a video.
+Results go to a `Glyphflight` folder in your home folder, or where `--out` says. Type the same words again to use the same picture; add `--fresh` to start over. Pictures can be JPEG, PNG, WebP, TIFF or BMP. If the `glyphflight` command is not found, `python -m glyphflight` does the same.
+
+Rendering uses your processor and graphics chip hard for several minutes. You can stop it with Ctrl+C and run the same command later; it continues where it was. After that you are only playing a video.
 
 ## When the automatic result is not quite right
 
-Every run saves a `recipe.toml` beside the video. It holds the colours, the subject outline, the layers of movement and the camera path, with comments. Change a line and render again:
+Every run saves a `recipe.toml` beside the video. For a picture it holds the colours, the subject outline, the layers of movement and the camera path, with comments. Change a line and render again:
 
 ```
 glyphflight make recipe.toml
@@ -55,7 +59,7 @@ For full control, write a Python scene: `frame(n)` returns a picture and Glyphfl
 ## What to expect
 
 - One clear subject works best. "Octopus" and "ship in a storm" do well; scenes with two subjects ("a knight fighting a dragon") often show only one.
-- The search depends on what museums have opened up. If nothing fits, use your own picture.
+- Search in English. It depends on what museums have opened up; if nothing fits, use your own picture.
 - The gallery pieces were directed by hand. Automatic ones are simpler.
 - Tested on Windows 11 and on Linux (under WSL). macOS is untested. Setting the wallpaper is automatic only through Lively on Windows; mpvpaper and xwinwrap support on Linux is untested.
 

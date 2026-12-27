@@ -183,3 +183,17 @@ def test_suggested_camera_keeps_the_subject_in_sight():
         seen_y = min(stop["y"] + h / 2, y1) - max(stop["y"] - h / 2, y0)
         assert seen_x > 0.9 * (x1 - x0) and seen_y > 0.9 * (y1 - y0)
     assert max(s["zoom"] for s in recipe["camera"]) <= 1.15 * recipe["camera"][0]["zoom"]
+
+
+def test_tall_figures_keep_their_heads():
+    """A figure taller than the screen is framed from the top, or around the point somebody marked."""
+    import numpy as np
+
+    from glyphflight.animate import suggest
+
+    tall = np.zeros((1200, 800, 3), "u1") + 12
+    tall[60:1150, 250:550] = np.random.default_rng(1).integers(90, 230, (1090, 300, 3))
+    low = max(stop["y"] for stop in suggest(tall)["camera"])
+    assert low < 0.5
+    marked = suggest(tall, {"title": "x", "aim": [0.5, 0.8]})["camera"]
+    assert min(stop["y"] for stop in marked) > 0.6
