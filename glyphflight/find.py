@@ -1119,7 +1119,7 @@ def _relevance(a: Art, p: Prompt) -> float:
                 late += 5           # described at length without mentioning it
             r = 0.74 + 0.26 * min(1.0, 2.5 * len(want) / len(title)) - 0.035 * min(10, max(0, late - 1))
         elif near == 1:
-            r = 0.5 + 0.2 * inn
+            r = 0.22 + 0.48 * inn       # only the description mentions it: often a detail
         elif near >= 0.5 and len(want) > 1:
             r = 0.25 * near
         best = max(best, r * weight)
@@ -1266,6 +1266,7 @@ def look(rgb: np.ndarray) -> dict:
     squint = float(cv2.GaussianBlur(L, (0, 0), 7).std())
     return dict(contrast=float(hi - lo), edges=edges, pale=pale, dark=dark, even=even, area=area,
                 off=off, squint=squint, ground=float(ground[0]), kept=kept, backdrop=float(backdrop),
+                deep=float((cv2.GaussianBlur(L, (0, 0), 3) < 95).mean()),
                 chroma=float(np.hypot(lab[..., 1] - 128, lab[..., 2] - 128).mean()))
 
 
@@ -1280,7 +1281,9 @@ def _picture(f: dict) -> float:
     s *= 1 - 0.25 * (1 - up(f["kept"], 0.4, 0.75))
     if f["backdrop"]:
         s *= 0.45               # a thing photographed in a studio
-    return s
+    # A scene with its own darkness makes a far better wallpaper than a drawing alone on paper.
+    blank = up(f["ground"], 130, 190) * up(f["even"], 0.35, 0.8)
+    return s * (1 - 0.35 * blank) * (0.85 + 0.3 * up(f["deep"], 0.12, 0.5))
 
 
 def _suits(rgb: np.ndarray, moods) -> float:
