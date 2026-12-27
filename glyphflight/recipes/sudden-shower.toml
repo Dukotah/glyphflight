@@ -70,24 +70,24 @@ area = "ground"
 # Camera: a closed walk through these stops. at 0..1 of the loop; zoom 1 fills the screen, 1.5 is closer.
 [[camera]]
 at = 0.0
-x = 0.488
-y = 0.677
-zoom = 1.05
+x = 0.486
+y = 0.668
+zoom = 1.03
 
 [[camera]]
 at = 0.27
-x = 0.43
-y = 0.65
-zoom = 1.134
+x = 0.478
+y = 0.648
+zoom = 1.092
 
 [[camera]]
 at = 0.52
-x = 0.512
-y = 0.675
-zoom = 1.113
+x = 0.505
+y = 0.682
+zoom = 1.03
 
 [[camera]]
 at = 0.77
-x = 0.605
-y = 0.699
-zoom = 1.089
+x = 0.486
+y = 0.698
+zoom = 1.073
