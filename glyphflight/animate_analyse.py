@@ -643,7 +643,7 @@ def analyse(img, title="", crop=None, ground=None):
         elif sky_sure > 0.5:
             mood = "mist"
         else:
-            mood = ("storm", "gold", "night", "mist")[int(L.mean() * 7 + colours[..., 1].std() * 13) % 4]
+            mood = ("gold", "night", "mist")[int(L.mean() * 7 + colours[..., 1].std() * 13) % 3]
     return Analysis(
         crop=tuple(round(float(v), 4) for v in crop), picture=pic, kind=kind, light=bool(light),
         paper=tuple(int(v) for v in np.median(work[near], 0)) if near.any() else (255, 255, 255), colourful=colourful, masks=masks,

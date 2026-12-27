@@ -289,6 +289,8 @@ def test_search(monkeypatch):
 
 def test_a_source_that_is_down_is_skipped_with_a_note(monkeypatch):
     fake_net(monkeypatch, broken={"commons.wikimedia.org", "api.artic.edu"})
+    monkeypatch.setattr(find, "API_BUDGET", 60)      # a busy computer must not turn "down" into "too slow"
+    monkeypatch.setattr(find, "SEARCH_BUDGET", 90)
     assert find.search("dragon")
     assert sum("503" in n for n in find.notes()) == 2
 

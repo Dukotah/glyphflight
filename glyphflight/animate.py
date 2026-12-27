@@ -20,7 +20,7 @@ import numpy as np
 
 from . import animate_palettes as palettes
 from . import animate_shader, flow
-from .animate_analyse import Analysis, analyse, blur, lab, shrink, smooth
+from .animate_analyse import Analysis, _mood_from_words, analyse, blur, lab, shrink, smooth
 from .engine import DEFAULT_SIZE, FORGET, GlyphflightError, Look, Shader, Texture
 from .scene import check_motion
 
@@ -118,7 +118,8 @@ def suggest(img, art=None, mood=None, seconds=90):
     weather = sky if not asked else "ground" if split else "all"
     much = 1.35 if asked else 0.85  # what was asked for has to show
     if "storm" in moods:
-        layer("rain", 1.0 * much, "all")
+        if asked or _mood_from_words(title) == "storm":  # a dark sky alone is no reason for rain
+            layer("rain", 1.0 * much, "all")
         layer("lightning", 0.9 * much, weather)
     if "snow" in moods:
         layer("snow", 0.95 * much, "all")
