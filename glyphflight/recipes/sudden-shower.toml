@@ -39,13 +39,13 @@ mood = "storm"  # storm, fire, mist, sea, night, snow, gold; a list combines sev
 # area: all, subject, ground, sky, water, fire, highlights, calm, busy, or a polygon.
 [[layer]]
 type = "flow"  # the ground streams along its own strokes
-strength = 0.7
-area = "calm"
+strength = 1.0
+area = "ground"
 
 [[layer]]
 type = "breathe"  # the subject leans and breathes
-strength = 0.45
-area = "busy"
+strength = 1.0
+area = "subject"
 
 [[layer]]
 type = "pulse"  # slow light over the highlights
@@ -60,34 +60,34 @@ area = "all"
 [[layer]]
 type = "lightning"  # a rare soft flash
 strength = 1.22
-area = "all"
+area = "ground"
 
 [[layer]]
 type = "mist"  # drifting haze
 strength = 1.08
-area = "all"
+area = "ground"
 
 # Camera: a closed walk through these stops. at 0..1 of the loop; zoom 1 fills the screen, 1.5 is closer.
 [[camera]]
 at = 0.0
-x = 0.445
-y = 0.58
+x = 0.488
+y = 0.677
 zoom = 1.05
 
 [[camera]]
 at = 0.27
-x = 0.404
-y = 0.606
-zoom = 1.344
+x = 0.43
+y = 0.65
+zoom = 1.134
 
 [[camera]]
 at = 0.52
-x = 0.491
-y = 0.618
+x = 0.512
+y = 0.675
 zoom = 1.113
 
 [[camera]]
 at = 0.77
-x = 0.623
-y = 0.668
-zoom = 1.29
+x = 0.605
+y = 0.699
+zoom = 1.089

@@ -1,0 +1,98 @@
+name = "dragon-in-embers"
+
+[art]
+url = "https://openaccess-cdn.clevelandart.org/1944.492/1944.492_print.jpg"
+title = "Dragon in foliage with lion and phoenix heads"
+artist = "Sahkulu (Turkish, active 1526–56)"
+year = "mid-1500s"
+license = "CC0 1.0"
+license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
+page = "https://clevelandart.org/art/1944.492"
+credit = "Sahkulu (Turkish, active 1526–56), Dragon in foliage with lion and phoenix heads (mid-1500s). Cleveland Museum of Art, CC0 1.0"
+crop = [0.0213, 0.0388, 0.9788, 0.9584]  # left, top, right, bottom of the part to use, 0..1
+ground = "line"  # line (ink on paper), paper (colour on paper), dark (paintings, photos), or auto
+
+[look]
+sharp = 2.0  # how strongly outlines shape the letters
+gamma = 0.92  # below 1 lifts the shadows
+ink = 1.05  # weight of the letters
+lift = 1.3  # brightness
+sat = 1.45  # saturation
+black = 0.02  # anything darker than this stays empty
+pop = 1.3  # local contrast in the colours
+palette = "gold-in-ash"  # natural, or ember-and-rain, bone-and-tide, brass-and-slate, furnace, gold-in-ash, ice-in-fire, jade-morning, persimmon-fog, coral-reef, sand-and-deep, foam, moonlit, neon, rose-midnight, hearth-in-snow, berry-and-frost, altar, lion, laurel
+own_colour = 0.0  # how much of the picture's own colour shines through the palette, 0..1
+ground_light = 0.62  # brightness of everything behind the subject; 0.6 is night, 1 is as painted
+
+# What is the subject? Draw it yourself when the guess is wrong, for example
+#   subject = [[0.2, 0.9], [0.3, 0.1], [0.7, 0.1], [0.8, 0.9]]   points are x, y from the top left, 0..1
+# add_subject and cut_subject = polygon correct the guess; "none" switches it off. Also: sky, water, fire, blank.
+[masks]
+subject = "auto"
+
+[motion]
+seconds = 90.0  # loop length, rounded to 2.5 s steps
+fps = 30
+mood = ["fire", "night"]  # storm, fire, mist, sea, night, snow, gold; a list combines several
+
+# Layers: flow, mist, rain, snow, embers, stars, lightning, glow, water, pulse, breathe. strength 0 = off, 1 = normal.
+# area: all, subject, ground, sky, water, fire, highlights, calm, busy, or a polygon.
+[[layer]]
+type = "flow"  # the ground streams along its own strokes
+strength = 0.7
+area = "calm"
+
+[[layer]]
+type = "breathe"  # the subject leans and breathes
+strength = 0.45
+area = "busy"
+
+[[layer]]
+type = "pulse"  # slow light over the highlights
+strength = 1.0
+area = "all"
+
+[[layer]]
+type = "embers"  # rising sparks
+strength = 1.35
+area = "all"
+
+[[layer]]
+type = "glow"  # fire flickers
+strength = 0.6
+area = "highlights"
+
+[[layer]]
+type = "stars"  # twinkling points where the ground is dark
+strength = 1.22
+area = "calm"
+
+[[layer]]
+type = "mist"  # drifting haze
+strength = 0.96
+area = "all"
+
+# Camera: a closed walk through these stops. at 0..1 of the loop; zoom 1 fills the screen, 1.5 is closer.
+[[camera]]
+at = 0.0
+x = 0.487
+y = 0.475
+zoom = 1.05
+
+[[camera]]
+at = 0.27
+x = 0.479
+y = 0.469
+zoom = 1.239
+
+[[camera]]
+at = 0.52
+x = 0.551
+y = 0.487
+zoom = 1.113
+
+[[camera]]
+at = 0.77
+x = 0.648
+y = 0.511
+zoom = 1.189

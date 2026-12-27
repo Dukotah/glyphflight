@@ -148,15 +148,18 @@ def _path(a, split):
     if x0 < 0.03 and x1 > 0.97 and y1 - y0 < 0.75:  # land from side to side: go by its height
         fit = min(cover_h / ((y1 - y0) * 1.35), 1.4)
     least = 1.05
+    if ratio < 0.62 and not a.land:  # a tall picture: show more of it, its sides melt into black
+        least = 0.80
+        fit = least if not split else fit
     if dark_edges and fit < 1:
-        least = max(fit, 0.62)  # black beside the picture is fine when its ground is black anyway
-    base = float(np.clip(fit, least, 1.45)) if split else 1.05
+        least = min(least, max(fit, 0.62))  # black beside the picture is fine when its ground is black anyway
+    base = float(np.clip(fit, least, 1.45)) if split else least
     far = max(base, 1.05) if least == 1.05 else base
     stops = []
     points = a.focus
     first = points[0]
     second = max(points[1:], key=lambda p: p[2] * (0.35 + np.hypot(p[0] - first[0], (p[1] - first[1]) / ratio)), default=None)
-    close = float(np.clip(far * (1.18 if fit >= 1 or not split else 1.08), 1.0, 1.7))
+    close = float(np.clip(far * (1.18 if fit >= 1 or not split else 1.08), 1.0 if far > 1 else 0.95, 1.7))
     if not split:  # nothing singled out: rest on the best detail and tour the picture
         wide_x, wide_y = (first[0] + 0.5) / 2, (first[1] * 0.7 + 0.5 * 0.3)
     mix = 0.35 if a.land else 0.6
@@ -259,6 +262,8 @@ def paint(a: Analysis, look: dict):
         grey = blur(y, 0.9 * unit)
         room = _wide(grey, 40 * unit)
         grey = np.clip(grey * (0.42 / (0.12 + room)) ** 0.5, 0, 1)
+        middle = np.clip(np.median(grey[::4, ::4][valid]), 0.02, 0.9)
+        grey = grey ** float(np.clip(np.log(0.42) / np.log(middle), 0.45, 1.25))  # dark prints need lifting
         fine = _crisp(grey, unit, 0.9)
         front = fine * (0.48 + 0.24 * value) + 0.16 * smooth(value, 0.80, 1.0) * fine**2
         back = np.clip(np.clip(ink, 0, 1) ** 1.05 * (1.15 if a.sparse else 0.8), 0, 1)
@@ -267,7 +272,7 @@ def paint(a: Analysis, look: dict):
                 near, far = blur(ink, 1.6 * unit), _wide(ink, 9 * unit)
                 crowded = smooth(far, 0.18, 0.40)
                 back = np.clip(back * (1 + crowded * np.clip(2.4 * (near - far) / (far + 0.1), -0.85, 0.6)), 0, 1)
-            front = back = back if a.sparse else front
+            front = back = np.minimum(back, 0.40 + 0.35 * back) if a.sparse else front
     elif a.light:
         tone = _crisp(y, unit)
         around = _wide(y, 7 * unit)
@@ -463,8 +468,8 @@ class ArtScene:
         for kind in LAYERS:
             if strength[kind]:
                 areas[kind] /= strength[kind]
-        self._build(a, ground, front, alpha, areas, strength, mood, palette)
         self._camera(keys)
+        self._build(a, ground, front, alpha, areas, strength, mood, palette)
 
     def _masks(self, wanted):
         a = self.analysis
@@ -536,8 +541,8 @@ class ArtScene:
         depth = 0.12 + 0.75 * smooth(y / h, a.horizon, 1.05) * (0.4 + 0.6 * a.confidence["horizon"])
         if not split:
             depth = depth + 0.4 * blur(a.masks["saliency"], 40 * unit)
-        rim = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / unit
-        rim = smooth(rim, 1, 12)
+        side = (45 if a.plain else 90) if self.widest < 1 else 12  # how softly the sides end in black
+        rim = smooth(np.minimum(x, w - 1 - x) / unit, 1, side) * smooth(np.minimum(y, h - 1 - y) / unit, 1, 12)
         pack = lambda *m: Texture((np.dstack([np.broadcast_to(v, (h, w)) for v in m]).clip(0, 1) * 255 + 0.5).astype("u1"), (False, False), mip=True)  # noqa: E731
         as8 = lambda c: Texture((c * 255 + 0.5).astype("u1"), (False, False), mip=True)  # noqa: E731
         tones = palettes.PALETTES.get(palette)
@@ -585,6 +590,7 @@ class ArtScene:
         view = np.stack([self.cover[0] / zoom, self.cover[1] / zoom], 1)
         room = np.maximum(0.5 - view / 2 - 0.016, 0)
         centre = 0.5 + _softly(path[:, :2] - 0.5, room)
+        self.widest = float(zoom.min())
         self.path = np.concatenate([centre, view], 1)
 
     def view(self, n):

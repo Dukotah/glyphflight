@@ -58,7 +58,7 @@ void main(){
 #endif
 #ifdef MIST
  float cl=FL(vec3(X*vec2(3.2,5.4),5.),vec3(2.6,-.5,0),C(15.));float cl2=FL(vec3(X*vec2(6.5,9.),2.),vec3(-3.5,-.7,0),C(12.));
- float mi=MIST*w2.r*smoothstep(.40,.74,cl*.65+cl2*.35);c+=air*mi*.40*(.35+cl2);c*=1.-.25*mi;
+ float mi=MIST*w2.r*smoothstep(.40,.74,cl*.65+cl2*.35);c+=air*mi*.58*(.35+cl2);c*=1.-.25*mi;
 #endif
 #ifdef STARS
  {float dk=smoothstep(.16,.03,max(c.r,max(c.g,c.b)))*texture(m5,u).r;for(int k=0;k<2;k++){float fk=float(k);vec2 z=X*(26.+22.*fk)+fk*7.;vec2 id=floor(z);float hh=h1(vec3(id,fk+31.));
@@ -91,7 +91,6 @@ void main(){
   float sp=max(1.,floor(LOOP*(.28+.35*h1(vec3(co,fk,1.)))));float yy=q.y-t*sp;vec3 id=vec3(co,mod(floor(yy),sp),fk+5.);float r=h1(id);
   if(r>.90){vec2 z=vec2(fract(q.x),fract(yy))-.5-(h2(id.xy+fk)-.5)*.6;c+=EMBERS*ra*hot*exp(-dot(z,z)*mix(110.,150.,fk/2.))*(.6+.4*sin(a*C(2.6)+r*90.))*smoothstep(.02,.7,p.y)*1.3;}}}
 #endif
- vec2 o1=abs(u-.5);c*=smoothstep(.5,.497,max(o1.x,o1.y));
  o=vec4(c,1);}
 """
 
