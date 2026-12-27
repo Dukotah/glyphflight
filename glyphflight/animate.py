@@ -146,6 +146,15 @@ def _dusk(moods, asked):
     return round(light if asked else (1 + light) / 2, 2)
 
 
+def _floats(a, ratio):
+    """Is the subject surrounded by nothing, so that black beside the picture would not show as a cut?"""
+    if not a.plain:
+        return False
+    m = a.masks["subject"]
+    edges = (m[:, 2:8], m[:, -8:-2]) if ratio < 1 else (m[2:8], m[-8:-2])
+    return max(float((edge > 0.3).mean()) for edge in edges) < 0.06
+
+
 def _path(a, split, aim=None):
     """Four stops of a slow closed walk: wide, a little closer, wide, a little closer. The subject stays in sight.
 
@@ -162,8 +171,8 @@ def _path(a, split, aim=None):
         far = float(np.clip(cover[1] / ((high - low)[1] * 1.3), 1.0, 1.2))
     else:
         far = float(np.clip((cover / (high - low)).min(), 0.6 if split else 0.7, 1.2))
-        if 0.94 < far < 1.03:
-            far = 1.03  # no slivers of black at the sides
+        if not _floats(a, ratio) or far > 0.94:
+            far = max(far, 1.03)  # fill the screen; only a subject on empty ground may float in black
     first = np.array(a.focus[0][:2])
     if aim is not None:
         x0, y0, x1, y1 = a.crop
@@ -234,6 +243,22 @@ def _fill(picture, hole):
         up = cv2.resize(out, (c.shape[1], c.shape[0]), interpolation=cv2.INTER_LINEAR)
         out = c + up * (1 - np.minimum(k, 1)) if k is levels[0][1] else np.where(k > 1e-3, c / np.maximum(k, 1e-3), 0) * np.minimum(k, 1) + up * (1 - np.minimum(k, 1))
     return out
+
+
+def _calm_glare(colour, unit, limit=0.46):
+    """Snow, sails and pale skies: large bright areas become dim and cool, and keep their drawing and small lights."""
+    bright = colour.max(2)
+    small = shrink_to(bright, 500)  # close dark figures first, or a bright halo stays around them
+    size = max(3, int(26 * unit * small.shape[1] / bright.shape[1])) | 1
+    closed = cv2.morphologyEx(small, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
+    around = _wide(cv2.resize(closed, bright.shape[::-1], interpolation=cv2.INTER_LINEAR), 14 * unit)
+    pale = 1 - smooth((bright - colour.min(2)) / np.maximum(bright, 0.05), 0.15, 0.55)
+    over = np.maximum(around / limit, 1)
+    dim = over ** -(0.35 + 0.55 * pale)
+    spark = np.clip(bright / np.maximum(around, 0.05), 0.4, 1.7) ** (0.9 * smooth(over, 1.0, 1.8))
+    cool = (pale * smooth(over, 1.0, 1.8))[..., None]
+    tinted = bright[..., None] * np.array([0.55, 0.80, 1.0], f4)
+    return (colour * (1 - 0.7 * cool) + tinted * 0.7 * cool) * (dim * spark)[..., None]
 
 
 def paint(a: Analysis, look: dict):
@@ -358,6 +383,7 @@ def paint(a: Analysis, look: dict):
             spot = (smooth(tint, 30, 50) * smooth(odd, 35, 60))[..., None] * (1 - own)
             s = s * (1 - spot) + np.array(colour["accent"], f4) * (0.25 + front[..., None]) * spot
 
+    g, s = _calm_glare(g, unit), _calm_glare(s, unit)
     if split:
         g = g * dusk
     else:

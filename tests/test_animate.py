@@ -203,7 +203,37 @@ def test_a_round_thing_in_a_tall_picture_is_centred():
     from types import SimpleNamespace
 
     box = (0.05, 0.4, 0.95, 0.61)  # 270 by 273 pixels
-    a = SimpleNamespace(picture=np.zeros((1300, 300, 3)), land=False, subject_box=box, focus=[(0.5, 0.5, 1.0)], crop=(0, 0, 1, 1))
+    a = SimpleNamespace(picture=np.zeros((1300, 300, 3)), land=False, plain=False, subject_box=box, focus=[(0.5, 0.5, 1.0)], crop=(0, 0, 1, 1))
     assert all(abs(stop["y"] - 0.505) < 0.03 for stop in animate._path(a, True))
     a.subject_box = (0.3, 0.1, 0.7, 0.9)  # somebody standing: the head stays in view
     assert all(stop["y"] < 0.4 for stop in animate._path(a, True))
+
+
+def test_a_picture_that_reaches_its_edges_fills_the_screen():
+    """Black beside the picture is fine around a lone subject, and looks like a mistake around anything else."""
+    from types import SimpleNamespace
+
+    mask = np.zeros((400, 400), "f4")
+    mask[100:300, 100:300] = 1
+    a = SimpleNamespace(
+        picture=np.zeros((400, 400, 3)), land=False, plain=True, masks={"subject": mask}, subject_box=(0, 0, 1, 1), focus=[(0.5, 0.5, 1.0)], crop=(0, 0, 1, 1)
+    )
+    assert min(stop["zoom"] for stop in animate._path(a, True)) < 1
+    mask[250:300] = 1  # ground that runs out of the picture on both sides
+    assert min(stop["zoom"] for stop in animate._path(a, True)) >= 1
+    mask[250:300, :100] = mask[250:300, 300:] = 0
+    a.plain = False
+    assert min(stop["zoom"] for stop in animate._path(a, True)) >= 1
+
+
+def test_snow_is_not_a_white_wall():
+    rng = np.random.default_rng(0)
+    snow = np.clip(0.9 + rng.normal(0, 0.05, (600, 900, 1)), 0, 1).repeat(3, 2).astype("f4")
+    snow[250:350, 400:500] = 0.1
+    calm = animate._calm_glare(snow, 0.9)
+    assert calm[:200].mean() < 0.45 * snow[:200].mean()
+    assert calm[:200, :, 2].mean() > calm[:200, :, 0].mean()  # and it is cool
+    beside, away = calm[300, 510:530].mean(), calm[300, 700:850].mean()
+    assert beside < 1.35 * away  # no halo around the dark figure
+    dark = np.full((600, 900, 3), 0.15, "f4")
+    assert np.allclose(animate._calm_glare(dark, 0.9), dark, atol=0.02)
