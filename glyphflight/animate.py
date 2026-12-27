@@ -356,8 +356,13 @@ def paint(a: Analysis, look: dict):
     dusk = float(look.get("ground_light", 1.0))
     if colour is None:
         s, g = natural_front, natural_back
-        if a.light:
-            g = g * (0.35 + 0.65 * smooth(tint, 6, 20))[..., None] + (back * 0.4 * (1 - smooth(tint, 6, 20)))[..., None] * np.array([0.45, 0.65, 1.0], f4)
+        if not a.light:  # greys and browns take sides: what matters turns warm, what surrounds it cool
+            dull = (1 - smooth(tint, 8, 30))[..., None] * (0.65 + 0.25 * (1 - smooth(a.colourful, 0.15, 0.4)))
+            alone = split and not a.plain  # cut out from darkness, the "subject" is ground and all
+            lead = np.ones_like(sal) if alone else np.clip(smooth(sal, 0.3, 0.85) * 0.7 + smooth(value, 0.5, 0.85) * 0.4, 0, 1)
+            sun, shade = np.array([1.0, 0.76, 0.46], f4), np.array([0.30, 0.56, 1.0], f4)
+            s = s * (1 - dull) + front[..., None] * (sun * lead[..., None] + shade * (1 - lead[..., None])) * dull
+            g = g * (1 - dull) + back[..., None] * shade * dull if split else s
     else:
         if split:
             s, g = palettes.ramp(colour["subject"], front), palettes.ramp(colour["ground"], back * 0.86)

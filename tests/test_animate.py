@@ -237,3 +237,20 @@ def test_snow_is_not_a_white_wall():
     assert beside < 1.35 * away  # no halo around the dark figure
     dark = np.full((600, 900, 3), 0.15, "f4")
     assert np.allclose(animate._calm_glare(dark, 0.9), dark, atol=0.02)
+
+
+def test_grey_pictures_get_a_warm_subject_on_cool_ground():
+    """A black and white photo: the figure turns warm, what surrounds it cool."""
+    rng = np.random.default_rng(2)
+    grey = np.clip(70 + rng.normal(0, 8, (500, 800)), 0, 255)
+    y, x = np.mgrid[0:500, 0:800]
+    disc = np.hypot(x - 400, y - 250) < 130
+    grey[disc] = np.clip(200 + 25 * np.sin(x[disc] / 6), 0, 255)
+    a = animate.analyse(np.repeat(grey[..., None], 3, 2).astype("u1"), ground="dark")
+    ground, front, alpha = animate.paint(a, {"palette": "natural", "own_colour": 1.0})
+    alpha = np.broadcast_to(alpha, front.shape[:2])
+    whole = front * alpha[..., None] + ground * (1 - alpha[..., None])
+    h, w = whole.shape[:2]
+    middle, corner = whole[h * 2 // 5 : h * 3 // 5, w * 2 // 5 : w * 3 // 5].reshape(-1, 3).mean(0), whole[: h // 5, : w // 5].reshape(-1, 3).mean(0)
+    assert corner[2] > corner[0]
+    assert middle[0] / middle[2] > 1.2 * corner[0] / corner[2]
