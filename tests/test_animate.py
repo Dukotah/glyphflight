@@ -1,0 +1,167 @@
+import copy
+
+import cv2
+import numpy as np
+import pytest
+
+from glyphflight import animate
+from glyphflight import animate_palettes as palettes
+from glyphflight.engine import GlyphflightError
+
+SMALL = (480, 300)
+
+
+def disc_on_dark(w=480, h=320):
+    """An orange ball in front of plain darkness."""
+    img = np.full((h, w, 3), 6, "u1")
+    cv2.circle(img, (w // 2, h // 2), 90, (220, 120, 40), -1)
+    rng = np.random.default_rng(1)
+    for _ in range(60):
+        x, y = rng.integers(-55, 55, 2)
+        cv2.circle(img, (w // 2 + int(x), h // 2 + int(y)), 4, (120, 40, 20), -1)
+    return img
+
+
+def drawing_on_paper(w=480, h=320, margin=0):
+    """A hatched box on cream paper, optionally inside a wide white margin."""
+    img = np.full((h, w, 3), (238, 228, 205), "u1")
+    for x in range(150, 330, 5):
+        cv2.line(img, (x, 80), (x + 20, 250), (40, 34, 30), 2)
+    cv2.rectangle(img, (150, 80), (350, 250), (30, 25, 25), 3)
+    return cv2.copyMakeBorder(img, margin, margin, margin, margin, cv2.BORDER_CONSTANT, value=(255, 255, 255)) if margin else img
+
+
+def test_dark_ground_and_subject():
+    a = animate.analyse(disc_on_dark())
+    assert not a.light
+    assert a.confidence["subject"] > 0.5
+    m = a.masks["subject"]
+    h, w = m.shape
+    assert m[h // 2, w // 2] > 0.9 and m[10, 10] < 0.1
+    x0, y0, x1, y1 = a.subject_box
+    assert 0.2 < x0 < 0.4 and 0.6 < x1 < 0.8
+
+
+def test_paper_is_recognised_and_turned_black():
+    a = animate.analyse(drawing_on_paper())
+    assert a.light and a.kind in ("line", "paper")
+    ground, _, alpha = animate.paint(a, {"palette": "ember-and-rain", "own_colour": 0.0})
+    h, w = alpha.shape
+    corner = ground[: h // 6, : w // 6] * (1 - alpha[: h // 6, : w // 6, None])
+    assert corner.max() < 0.08
+
+
+def test_margins_are_cropped():
+    x0, y0, x1, y1 = animate.analyse(drawing_on_paper(margin=40)).crop
+    assert x0 > 0.05 and y0 > 0.05 and x1 < 0.95 and y1 < 0.95
+
+
+def test_black_space_is_not_a_margin():
+    assert animate.analyse(disc_on_dark()).crop[0] < 0.05
+
+
+@pytest.mark.parametrize("img", [np.zeros((64, 64, 3), "u1"), np.full((50, 400, 3), 255, "u1"), np.random.default_rng(0).integers(0, 255, (300, 60, 3), "u1"), np.zeros((40, 40), "u1")])
+def test_hopeless_pictures_do_not_crash(img):
+    a = animate.analyse(img)
+    assert all(np.isfinite(m).all() for m in a.masks.values())
+    recipe = animate.suggest(img)
+    assert recipe["layer"] and recipe["camera"]
+
+
+def test_suggest_is_complete_and_repeatable():
+    img = disc_on_dark()
+    one, two = animate.suggest(img, {"title": "A burning ball"}), animate.suggest(img, {"title": "A burning ball"})
+    assert one == two
+    assert one["motion"]["mood"] == "fire"
+    assert one["look"]["palette"] in palettes.names()
+    assert {layer["type"] for layer in one["layer"]} <= set(animate.LAYERS)
+    assert animate.suggest(img, mood="sea")["motion"]["mood"] == "sea"
+    assert animate.suggest(img, mood="sleepy") == animate.suggest(img, mood=None)
+
+
+def test_moods_combine():
+    recipe = animate.suggest(disc_on_dark(), mood=["storm", "sleepy", "night"])
+    kinds = {layer["type"] for layer in recipe["layer"]}
+    assert {"rain", "lightning", "stars"} <= kinds
+    assert recipe["motion"]["mood"] == ["storm", "night"]
+    assert recipe["look"]["palette"] != "natural" and recipe["look"]["ground_light"] < 0.7
+    assert animate.read_moods("snow, night") == ["snow", "night"] and animate.read_moods(None) == []
+
+
+def test_explained_recipe_is_the_same_recipe():
+    tomllib = pytest.importorskip("tomllib")
+    recipe = animate.suggest(disc_on_dark(), {"title": 'A "ball" # not a comment', "file": "x.jpg"})
+    text = animate.explain(recipe)
+    assert "# Layers" in text and "# Camera" in text
+    assert tomllib.loads(text) == recipe
+
+
+def test_palettes_keep_subject_and_ground_apart():
+    for name, p in palettes.PALETTES.items():
+        gap = abs((palettes.hue_of(p["subject"][1]) - palettes.hue_of(p["ground"][1]) + 180) % 360 - 180)
+        assert gap > 30, name
+    assert set().union(*palettes.MOODS.values()) <= set(palettes.PALETTES)
+
+
+# ---------------------------------------------------------------- with a graphics card
+
+
+@pytest.fixture(scope="module")
+def gpu():
+    from glyphflight import engine
+
+    try:
+        return engine.gpu()
+    except Exception as error:
+        pytest.skip(f"no OpenGL here: {error}")
+
+
+def make(img, change=None, size=SMALL, **extra):
+    recipe = animate.suggest(img, seconds=5)
+    recipe["_picture"] = img
+    recipe.update(extra)
+    if change:
+        change(recipe)
+    return animate.ArtScene(recipe, size)
+
+
+def test_every_layer_loops_exactly_and_depends_on_n_only(gpu):
+    layers = [{"type": kind, "strength": 1.0, "area": "all"} for kind in animate.LAYERS]
+    scene = make(disc_on_dark(), layer=layers)
+    n = scene.count
+    assert n % 75 == 0
+    first = scene.frame(0).copy()
+    assert first.shape == (300, 480, 3) and first.dtype == np.uint8
+    scene.frame(37)
+    assert np.array_equal(scene.frame(0), first)
+    assert np.array_equal(scene.frame(n), first)
+    step = lambda a, b: np.abs(scene.frame(a).astype(int) - scene.frame(b)).mean()  # noqa: E731
+    seam, usual = step(n - 1, 0), np.mean([step(k, k + 1) for k in (10, 40, 90)])
+    assert usual > 0 and seam < 3 * usual + 0.5
+
+
+def test_polygons_and_bad_values(gpu):
+    square = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.6], [0.1, 0.6]]
+    scene = make(disc_on_dark(), masks={"subject": square})
+    m = scene.analysis.masks["subject"]
+    h, w = m.shape
+    assert m[int(0.3 * h), int(0.25 * w)] > 0.9 and m[int(0.8 * h), int(0.8 * w)] < 0.1
+    for change in (
+        lambda r: r["look"].update(palette="ember-and-rian"),
+        lambda r: r.update(layer=[{"type": "fogg"}]),
+        lambda r: r.update(layer=[{"type": "mist", "area": "nowhere"}]),
+        lambda r: r.update(masks={"subject": [[0, 0], [1, 1]]}),
+        lambda r: r.update(camera=[{"at": 0, "x": 0.5}]),
+        lambda r: r["art"].update(crop=[0.5, 0, 0.4, 1]),
+    ):
+        with pytest.raises(GlyphflightError):
+            make(disc_on_dark(), lambda r, c=change: (r.update(copy.deepcopy(r)), c(r)))
+
+
+def test_camera_is_closed_and_stays_inside(gpu):
+    keys = [dict(at=0, x=-1, y=0.5, zoom=1), dict(at=0.5, x=2, y=0.1, zoom=2)]
+    scene = make(disc_on_dark(), camera=keys)
+    views = np.array([scene.view(n) for n in range(scene.count + 1)])
+    assert np.allclose(views[0], views[-1])
+    assert (views[:, 0] - views[:, 2] / 2 > -0.01).all() and (views[:, 0] + views[:, 2] / 2 < 1.01).all()
+    assert np.abs(np.diff(views[:, 0])).max() < 0.05
