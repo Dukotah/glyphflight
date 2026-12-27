@@ -1587,11 +1587,19 @@ def _gist(text) -> list[str]:
     return [w for w in _words(text) if w not in _STOP and w not in _JOIN and w not in _FILLER]
 
 
+# What a painter's name alone brings up first.
+_FAMOUS = {"Starry Night", "Water Lilies", "The Night Watch", "Rain, Steam and Speed", "The Kiss", "Knight, Death, and the Devil"}
+
+
 def from_shelf(p: Prompt) -> tuple[list[Art], float]:
     """Hand-picked pictures for a prompt, best first, and how much of the subject they cover (0..1)."""
     subject, said = _gist(p.subject), set(_gist(" ".join(_corrected(p.original))))
-    if not said or p.artist and p.subject in p.artist:
+    if not said:
         return [], 0.0
+    if p.artist and p.subject in p.artist:  # only a painter's name: any of their pictures will do
+        works = list({art.id: art for _keys, art in _shelf() if _by(art, p)}.values())
+        works.sort(key=lambda art: art.title not in _FAMOUS)
+        return [replace(art, score=round(1 - 0.01 * n, 2)) for n, art in enumerate(works)], 1.0 if works else 0.0
     # The thing itself is the last word before anything joined to it: a "great white shark" on a beach.
     first = []
     for w in _plain(p.subject).split():
@@ -1625,7 +1633,7 @@ def _allowed(a: Art) -> bool:
 
 def _scaled(art: Art) -> str:
     """A scaled copy of a Wikimedia original: that server often refuses originals but still hands out copies."""
-    m = re.fullmatch(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w/\w\w)/([^/?]+\.(?:jpe?g|png))", art.image_url, re.I)
+    m = re.fullmatch(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w/\w\w)/([^/?]+\.(?:jpe?g|png))(?:\?.*)?", art.image_url, re.I)
     wide = max((w for w in (960, 1280, 1920) if w < art.width), default=0)
     return f"https://thumb.wikimedia.org/wikipedia/commons/thumb/{m[1]}/{m[2]}/{wide}px-{m[2]}" if m and wide else ""
 

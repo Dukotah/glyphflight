@@ -519,7 +519,7 @@ def test_shelf_answers_common_wishes(shelf, words, first):
     assert find.from_shelf(find.parse_prompt(words))[0][0].id == first
 
 
-@pytest.mark.parametrize("words", ["dragon fruit", "a tower", "hokusai", "a teapot", "a wave by monet", "ship of theseus", ""])
+@pytest.mark.parametrize("words", ["dragon fruit", "a tower", "a teapot", "a wave by monet", "ship of theseus", ""])
 def test_shelf_stays_out_of_the_way(shelf, words):
     assert find.from_shelf(find.parse_prompt(words))[0] == []
 
@@ -586,3 +586,11 @@ def test_ordinary_words_are_left_alone(word):
 @pytest.mark.parametrize("typed, title", [("samuri", "Musashi"), ("octapus", "Octopus"), ("ligthouse", "Lighthouse"), ("jelly fish", "Discomedusae"), ("monet water lillies", "Water Lilies")])
 def test_a_slip_still_reaches_the_shelf(typed, title):
     assert title in find.from_shelf(find.parse_prompt(typed))[0][0].title
+
+
+@pytest.mark.parametrize("name", ["monet", "van gogh", "hokusai", "hieronymus bosch"])
+def test_a_painters_name_alone_gives_their_pictures(name):
+    p = find.parse_prompt(name)
+    works = find.from_shelf(p)[0]
+    assert works and all(find._by(a, p) for a in works)
+    assert name != "van gogh" or works[0].title == "Starry Night"
