@@ -8,5 +8,6 @@ venv/
 .pytest_cache/
 *.parts/
 *.mp4
+!docs/media/*.mp4
 *.partial.*
 .DS_Store

@@ -1,10 +1,64 @@
 # Glyphflight
 
-Turns public-domain art, photos and footage into living ASCII wallpapers.
+Type what you want to see. Get a living wallpaper made of letters.
 
-    pip install .
-    glyphflight doctor
-    glyphflight make "dragon" --preview
-    glyphflight make "dragon" --install
+```
+glyphflight "a dragon in a storm at night"
+```
 
-Code: MIT. Bundled font: DejaVu Sans Mono Bold, see `glyphflight/fonts/LICENSE-DejaVu.txt`.
+Glyphflight looks through open museum and space collections for a picture that is free to use, sets it moving (mist, rain, fire, water, a slow camera), redraws every frame in tens of thousands of small coloured letters, and saves a video that loops without a visible join. On Windows it can hand the result to [Lively Wallpaper](https://github.com/rocksdanister/lively).
+
+It does not generate images. Everything you see started as a real painting, print, photo or scan, and the credit is saved next to the video.
+
+## Install
+
+You need Python 3.10 or newer and a graphics chip with OpenGL 3.3 (almost any from the last ten years).
+
+```
+git clone REPO_URL
+cd glyphflight
+pip install .
+glyphflight doctor
+```
+
+`doctor` tells you whether your graphics, video encoder and wallpaper program are ready. If you have no ffmpeg, a bundled one is used.
+
+## Use
+
+| You type | You get |
+|---|---|
+| `glyphflight` | It asks what you want to see |
+| `glyphflight "tiger in the snow"` | Finds art, animates it, renders the loop |
+| `glyphflight make photo.jpg --mood storm` | The same from your own picture |
+| `glyphflight make clip.mp4` | A video turned into letters |
+| `glyphflight search octopus` | The candidates, with licences |
+| `glyphflight make octopus --pick 3` | Your choice from that search |
+| `glyphflight make "dragon" --quick` | A 15-second loop, for a fast look |
+| `glyphflight make "dragon" --install` | Sets it as your wallpaper when done |
+
+Moods: storm, fire, mist, sea, night, gold, snow. Leave `--mood` out and it goes by your words and the picture.
+
+Rendering uses your processor and graphics chip hard for a few minutes. After that you are only playing a video.
+
+## When the automatic result is not quite right
+
+Every run saves a `recipe.toml` beside the video. It holds the colours, the subject outline, the layers of movement and the camera path, with comments. Change a line and render again:
+
+```
+glyphflight make recipe.toml
+```
+
+Finished examples are in [`glyphflight/recipes`](glyphflight/recipes). A good recipe makes a good pull request.
+
+For full control, write a Python scene: `frame(n)` returns a picture and Glyphflight does the rest. Scenes are programs, so only run ones you trust.
+
+## What to expect
+
+- One clear subject works best. "Octopus" and "ship in a storm" do well; scenes with two subjects ("a knight fighting a dragon") often show only one.
+- The search depends on what museums have opened up. If nothing fits, use your own picture.
+- The gallery pieces were directed by hand. Automatic ones are simpler.
+- Tested on Windows 11 and on Linux (under WSL). macOS is untested. Setting the wallpaper is automatic only through Lively on Windows; mpvpaper and xwinwrap support on Linux is untested.
+
+## Licences
+
+The code is MIT. The bundled font is DejaVu Sans Mono Bold ([licence](glyphflight/fonts/LICENSE-DejaVu.txt)). Search only returns works marked public domain, CC0 or CC BY by their source. If you share a CC BY piece, keep the credit file with it. Sources for every gallery piece are in [`docs/gallery.json`](docs/gallery.json).

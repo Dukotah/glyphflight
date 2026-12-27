@@ -1,0 +1,424 @@
+[
+ {
+  "name": "tut",
+  "title": "Tutankhamun",
+  "desc": "The gold death mask of Tutankhamun turns slowly while one lamp crosses the metal. Behind it, a wall carved with the king's own names.",
+  "credit": "Photo: Dawid Wdowczyk, CC BY 4.0 (relit and animated). Hieroglyphs: Noto Sans Egyptian Hieroglyphs, OFL.",
+  "thumb": 5,
+  "sources": [
+   {
+    "title": "Mask of Tutankhamun in 2025",
+    "author": "Dawid Wdowczyk",
+    "year": 2025,
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Mask_of_Tutankhamun_in_2025.jpg"
+   },
+   {
+    "title": "Noto Sans Egyptian Hieroglyphs (typeface used for the wall)",
+    "author": "The Noto Project Authors",
+    "year": 2022,
+    "license": "SIL OFL 1.1",
+    "license_url": "https://openfontlicense.org",
+    "page": "https://github.com/notofonts/egyptian-hieroglyphs"
+   }
+  ]
+ },
+ {
+  "name": "volcano",
+  "title": "Volcano",
+  "desc": "Vesuvius erupts beside a moonlit sea: the fire column boils, lava runs down the cone, ash rolls away, and now and then lightning glows inside the cloud. Drawn from Joseph Wright of Derby's painting.",
+  "credit": "Joseph Wright of Derby, Vesuvius in Eruption, c. 1776-80, Tate (public domain, via Wikimedia Commons). Changed: recoloured, animated, lightning and embers added, converted to letters.",
+  "thumb": 72,
+  "sources": [
+   {
+    "title": "Vesuvius in Eruption, with a View over the Islands in the Bay of Naples",
+    "author": "Joseph Wright of Derby",
+    "year": "c. 1776-80",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Joseph_Wright_of_Derby_-_Vesuvius_in_Eruption,_with_a_View_over_the_Islands_in_the_Bay_of_Naples_-_Google_Art_Project.jpg"
+   }
+  ]
+ },
+ {
+  "name": "kraken",
+  "title": "Kraken",
+  "desc": "The giant octopus of 1801 takes a ship in a storm.",
+  "credit": "Pierre Denys de Montfort, 1801",
+  "thumb": 45,
+  "sources": [
+   {
+    "title": "Colossal octopus",
+    "author": "Pierre Denys de Montfort",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Colossal_octopus_by_Pierre_Denys_de_Montfort.jpg"
+   }
+  ]
+ },
+ {
+  "name": "inferno",
+  "title": "Dante's Inferno",
+  "desc": "Lucifer frozen in the lake of ice, his wings beating slowly while fire glows under him. From Gustave Dore's engraving.",
+  "credit": "Gustave Dore, Lucifer King of Hell, Inferno Canto XXXIV, 1861, public domain, scan by Karl Hahn via Wikimedia Commons",
+  "thumb": 100,
+  "sources": [
+   {
+    "title": "Lucifer, King of Hell (Inferno, Canto XXXIV)",
+    "author": "Gustave Dore",
+    "year": "1861",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:DVinfernoLuciferKingOfHell_m.jpg"
+   }
+  ]
+ },
+ {
+  "name": "harddrive",
+  "title": "Hard Drive",
+  "desc": "Inside a real hard disk: the platter turns under its tracks, the arm swings from track to track, the track being read glows, and the bits run up the cable to arrive as a readable dump of Alice in Wonderland.",
+  "credit": "Photo: Vidar Løkken, Harddrive platters, 2006 (public domain, via Wikimedia Commons). Text: Lewis Carroll. Changed: recoloured, arm and platter animated, data tracks added, converted to letters.",
+  "thumb": 80,
+  "sources": [
+   {
+    "title": "Harddrive platters",
+    "author": "Vidar Løkken",
+    "year": "2006",
+    "license": "Public domain (released by the photographer)",
+    "license_url": "https://commons.wikimedia.org/wiki/File:Harddrive_platters.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Harddrive_platters.jpg"
+   },
+   {
+    "title": "Alice's Adventures in Wonderland (text on the disk)",
+    "author": "Lewis Carroll",
+    "year": "1865",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://www.gutenberg.org/ebooks/11"
+   }
+  ]
+ },
+ {
+  "name": "ninedragons",
+  "title": "Nine Dragons",
+  "desc": "A slow flight along a painted scroll from 1244, past all nine dragons.",
+  "credit": "Chen Rong, 1244, Museum of Fine Arts, Boston",
+  "thumb": 121,
+  "sources": [
+   {
+    "title": "Nine Dragons",
+    "author": "Chen Rong",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Chen_Rong_-_Nine_Dragons.jpg"
+   }
+  ]
+ },
+ {
+  "name": "medusa",
+  "title": "Medusa",
+  "desc": "Caravaggio's Medusa, awake. Every snake writhes on its own, her eyes burn, and once a loop her gaze turns her to stone and back while the dust drifts.",
+  "credit": "Caravaggio, Medusa (c. 1597, Uffizi), public domain, via Wikimedia Commons / Google Art Project",
+  "thumb": 28,
+  "sources": [
+   {
+    "title": "Medusa (Uffizi, Florence)",
+    "author": "Caravaggio (1571-1610)",
+    "year": "1597-1598",
+    "license": "Public domain (PD-Art, PD-old)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-Art",
+    "page": "https://commons.wikimedia.org/wiki/File:Caravaggio_-_Medusa_-_Google_Art_Project.jpg"
+   }
+  ]
+ },
+ {
+  "name": "angler",
+  "title": "Anglerfish",
+  "desc": "A black devil from the Valdivia deep-sea expedition hangs in the dark, lit only by its own swinging lure, while snow from the surface drifts past its teeth.",
+  "credit": "After plate 15 of August Brauer, Die Tiefsee-Fische (1906), public domain. Scan: MBLWHOI Library / Biodiversity Heritage Library.",
+  "thumb": 32,
+  "sources": [
+   {
+    "title": "Melanocetus krechi, plate 15 fig. 1, in A. Brauer, Die Tiefsee-Fische (Wissenschaftliche Ergebnisse der Deutschen Tiefsee-Expedition 'Valdivia', vol. 15)",
+    "author": "August Brauer; plate artist of the Valdivia expedition reports",
+    "year": 1906,
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Wissenschaftliche_Ergebnisse_der_Deutschen_Tiefsee-Expedition_auf_dem_Dampfer_%22Valdivia%22_1898-1899_(Tafel_15)_(7413862480).jpg"
+   }
+  ]
+ },
+ {
+  "name": "skeleton",
+  "title": "Giant Skeleton",
+  "desc": "Kuniyoshi's skeleton spectre, breathing, with ghost fire in its eyes.",
+  "credit": "Utagawa Kuniyoshi, c. 1844",
+  "thumb": 120,
+  "sources": [
+   {
+    "title": "Takiyasha the Witch and the Skeleton Spectre",
+    "author": "Utagawa Kuniyoshi",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Takiyasha_the_Witch_and_the_Skeleton_Spectre,_by_Utagawa_Kuniyoshi.jpg"
+   }
+  ]
+ },
+ {
+  "name": "enigma",
+  "title": "Enigma",
+  "desc": "A real 1936 Enigma I enciphers the German Army manual's own 1930 test message. The rotor wiring and stepping are simulated exactly, so every lamp that lights is the correct letter.",
+  "credit": "Photo: Central Intelligence Agency, public domain",
+  "thumb": 62.9,
+  "sources": [
+   {
+    "title": "Enigma cipher machine (Enigma I no. A 5486, 1936), CIA Museum",
+    "author": "Central Intelligence Agency (United States Government)",
+    "year": "2011",
+    "license": "Public domain (PD-USGov-CIA)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-CIA",
+    "page": "https://commons.wikimedia.org/wiki/File:Enigma-Machine.jpg"
+   }
+  ]
+ },
+ {
+  "name": "clockwork",
+  "title": "Clockwork",
+  "desc": "A real pocket watch movement taken apart from a photograph and set going again: the balance swings, the hairspring breathes, and one tooth passes at every beat.",
+  "credit": "Photo: Auckland Museum Collections (watch movement H103, no. 5032), CC BY 2.0, taken apart into layers and animated.",
+  "thumb": 5,
+  "sources": [
+   {
+    "title": "Watch, Movement (club-tooth lever escapement, serial no. 5032, H103)",
+    "author": "Auckland Museum Collections",
+    "year": 2017,
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Watch,_Movement_(48709465341).jpg"
+   }
+  ]
+ },
+ {
+  "name": "silicon",
+  "title": "Silicon City",
+  "desc": "A flight over a photo of a real processor, with data racing along it.",
+  "credit": "Die photo: Fritzchens Fritz",
+  "thumb": 200,
+  "sources": [
+   {
+    "title": "Intel Skylake-SP die",
+    "author": "Fritzchens Fritz",
+    "year": "",
+    "license": "CC0",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Intel@14nm@Skylake@Skylake-SP(XCC)@Xeon(ES)@QJW5_DSCx8_poly@20x_-_Flickr_-_FritzchensFritz.jpg"
+   }
+  ]
+ },
+ {
+  "name": "valkyries",
+  "title": "Valkyries",
+  "desc": "The Ride of the Valkyrs: golden riders and red capes surge across a storm, with rare soft lightning.",
+  "credit": "John Charles Dollman, The Ride of the Valkyrs, published 1909, public domain, via Wikimedia Commons",
+  "thumb": 0,
+  "sources": [
+   {
+    "title": "The Ride of the Valkyrs",
+    "author": "John Charles Dollman (1851-1934)",
+    "year": "published 1909",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Ride_of_the_Valkyrs.jpg"
+   }
+  ]
+ },
+ {
+  "name": "wave",
+  "title": "Great Wave",
+  "desc": "Hokusai's wave rolls under a big moon.",
+  "credit": "Katsushika Hokusai, c. 1831",
+  "thumb": 60,
+  "sources": [
+   {
+    "title": "Under the Wave off Kanagawa",
+    "author": "Katsushika Hokusai",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Great_Wave_off_Kanagawa2.jpg"
+   }
+  ]
+ },
+ {
+  "name": "attack",
+  "title": "Attack Map",
+  "desc": "Real break-in attempts, recorded and not live: arcs fly over the city lights to eight honeypots that listened for 40 days in spring 2021, each labelled with where it came from and the door it tried. Routes and counts are from the Hornet 40 dataset; the timing is rearranged and places are approximate.",
+  "credit": "City lights: NASA Earth Observatory, Black Marble 2016. Attack records: Hornet 40, Veronica Valeros, CC BY 4.0. IP geolocation by DB-IP (db-ip.com), CC BY 4.0. Changed: counted, mapped, animated and converted to letters.",
+  "thumb": 62,
+  "sources": [
+   {
+    "title": "Earth at Night / Black Marble 2016, 3 km colour map",
+    "author": "NASA Earth Observatory (Joshua Stevens), Suomi NPP VIIRS data from Miguel Román, NASA GSFC",
+    "year": "2016",
+    "license": "Public domain (NASA imagery)",
+    "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "page": "https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps"
+   },
+   {
+    "title": "Hornet 40: Network Dataset of Geographically Placed Honeypots",
+    "author": "Veronica Valeros",
+    "year": "2021",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://zenodo.org/records/7761397"
+   },
+   {
+    "title": "IP to City Lite, 2026-12",
+    "author": "DB-IP",
+    "year": "2026",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://db-ip.com/db/download/ip-to-city-lite"
+   }
+  ]
+ },
+ {
+  "name": "starry",
+  "title": "Starry Night",
+  "desc": "Van Gogh's sky turns along its own brush strokes.",
+  "credit": "Vincent van Gogh, 1889",
+  "thumb": 30,
+  "sources": [
+   {
+    "title": "The Starry Night",
+    "author": "Vincent van Gogh",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg"
+   }
+  ]
+ },
+ {
+  "name": "samurai",
+  "title": "Samurai vs Demon",
+  "desc": "Watanabe no Tsuna, all fire, grips the arm of the jade demon of Rashomon gate in the night rain. From a Kuniyoshi woodblock print.",
+  "credit": "Utagawa Kuniyoshi, Watanabe no Tsuna fighting the demon at Rashomon, 19th century, public domain, via Wikimedia Commons",
+  "thumb": 45,
+  "sources": [
+   {
+    "title": "Watanabe no Tsuna fighting the demon at Rashomon (Honcho musha kagami)",
+    "author": "Utagawa Kuniyoshi (1798-1861)",
+    "year": "19th century, before 1861",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Watanabe_Tsuna_fighting_the_demond_at_the_Rashomon.jpg"
+   }
+  ]
+ },
+ {
+  "name": "pandemonium",
+  "title": "Pandemonium",
+  "desc": "John Martin's palace of Hell, with flowing lava and lightning.",
+  "credit": "John Martin, 1841, Louvre",
+  "thumb": 20,
+  "sources": [
+   {
+    "title": "Le Pandemonium",
+    "author": "John Martin",
+    "year": "",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:John_Martin_Le_Pandemonium_Louvre.JPG"
+   }
+  ]
+ },
+ {
+  "name": "cables",
+  "title": "Undersea Cables",
+  "desc": "The telegraph network of 1896, traced wire by wire from the US Navy's own chart and wrapped round the real globe. Every pulse sets out from London and travels the actual cable routes.",
+  "credit": "Cable chart: U.S. Navy Hydrographic Office, 1896, public domain. Relief and coastlines: made with Natural Earth, public domain",
+  "thumb": 110,
+  "sources": [
+   {
+    "title": "Submarine Cables of the World, with the Principal Connecting Land Lines (chart no. 1530)",
+    "author": "U.S. Department of the Navy, Bureau of Navigation, Hydrographic Office",
+    "year": "1896",
+    "license": "Public domain (PD-USGov-Military-Navy)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Navy",
+    "page": "https://commons.wikimedia.org/wiki/File:Submarine_cables_of_the_world,_1896.jpg"
+   },
+   {
+    "title": "Gray Earth with Shaded Relief and Ocean Bottom, 1:10m (GRAY_LR_SR_OB)",
+    "author": "Natural Earth (Tom Patterson, Nathaniel Vaughn Kelso and contributors)",
+    "year": "2012",
+    "license": "Public domain",
+    "license_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "page": "https://www.naturalearthdata.com/about/terms-of-use/"
+   },
+   {
+    "title": "Land polygons, 1:50m (ne_50m_land)",
+    "author": "Natural Earth",
+    "year": "2022",
+    "license": "Public domain",
+    "license_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "page": "https://www.naturalearthdata.com/about/terms-of-use/"
+   }
+  ]
+ },
+ {
+  "name": "pillars",
+  "title": "Pillars of Creation",
+  "desc": "Hubble's view of the Eagle Nebula, drifting.",
+  "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Changed: animated and converted to letters",
+  "thumb": 30,
+  "sources": [
+   {
+    "title": "Pillars of Creation, heic1501a",
+    "author": "NASA, ESA, Hubble Heritage Team",
+    "year": "",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://esahubble.org/images/heic1501a/"
+   }
+  ]
+ },
+ {
+  "name": "jupiter",
+  "title": "Jupiter",
+  "desc": "The bands of Jupiter turning, from a Hubble map.",
+  "credit": "NASA, ESA, A. Simon (GSFC), M. Wong, G. Orton. Changed: animated and converted to letters",
+  "thumb": 60,
+  "sources": [
+   {
+    "title": "Jupiter map, heic1522a",
+    "author": "NASA, ESA, Simon, Wong, Orton",
+    "year": "",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://esahubble.org/images/heic1522a/"
+   }
+  ]
+ },
+ {
+  "name": "ocean",
+  "title": "Living Ocean",
+  "desc": "The real currents of the world's oceans, from NASA's model.",
+  "credit": "NASA Scientific Visualization Studio",
+  "thumb": 60,
+  "sources": [
+   {
+    "title": "Perpetual Ocean 2",
+    "author": "NASA SVS",
+    "year": "",
+    "license": "Public domain (NASA)",
+    "license_url": "",
+    "page": "https://svs.gsfc.nasa.gov/5425"
+   }
+  ]
+ }
+]
