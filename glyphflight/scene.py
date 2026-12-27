@@ -21,6 +21,11 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 from .engine import DEFAULT_SIZE, FORGET, GlyphflightError, Look
 
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".mpg", ".mpeg", ".ogv"}
@@ -79,10 +84,6 @@ def find(name) -> Path:
 
 
 def read_recipe(path) -> dict:
-    if sys.version_info >= (3, 11):
-        import tomllib
-    else:
-        import tomli as tomllib
     path = Path(path)
     try:
         # utf-8-sig: Notepad likes to put a byte order mark at the front
@@ -118,6 +119,11 @@ def write_recipe(recipe: dict, path) -> Path:
     draft.write_text(to_toml(recipe), encoding="utf-8")
     os.replace(draft, path)
     return path
+
+
+def settle(recipe: dict) -> dict:
+    """The recipe exactly as it will read once saved, so that a later run finds the same thing."""
+    return tomllib.loads(to_toml(recipe))
 
 
 def to_toml(recipe: dict) -> str:

@@ -70,12 +70,17 @@ def looped(a, b, N, X):
     return frame
 
 
-def probe(path) -> dict:
-    """Width, height, fps and duration, read from ffmpeg's own description of the file."""
-    text = subprocess.run(
+def describe(path) -> str:
+    """What ffmpeg says about a file."""
+    return subprocess.run(
         [ffmpeg.find(), "-hide_banner", "-nostdin", "-i", str(path)],
         capture_output=True, stdin=subprocess.DEVNULL, **ffmpeg.QUIET,
     ).stderr.decode(errors="replace")  # fmt: skip
+
+
+def probe(path) -> dict:
+    """Width, height, fps and duration of a video."""
+    text = describe(path)
     size = re.search(r"Video:.*?\b(\d{2,5})x(\d{2,5})\b", text)
     if not size:
         raise GlyphflightError(f"{path} does not look like a video ffmpeg can read.")

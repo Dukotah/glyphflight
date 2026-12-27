@@ -197,6 +197,7 @@ def _recipe(file, art, mood, name) -> dict:
     import numpy as np
     from PIL import Image, ImageOps
 
+    from . import scene as scenes
     from .animate import suggest
 
     Image.MAX_IMAGE_PIXELS = 200_000_000
@@ -206,7 +207,7 @@ def _recipe(file, art, mood, name) -> dict:
     recipe = suggest(rgb, art, mood=mood)
     recipe["name"] = name
     recipe["art"] = {**{k: v for k, v in recipe.get("art", {}).items() if v}, **{k: v for k, v in art.items() if v}}
-    return recipe
+    return scenes.settle(recipe)
 
 
 def _studied(recipe, folder, args):

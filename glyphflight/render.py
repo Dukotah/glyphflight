@@ -30,6 +30,7 @@ from PIL import Image
 from . import __version__, ffmpeg
 from .engine import FORGET, RUN_UP, GlyphflightError, Lettering, Look
 from .scene import frame_count, load
+from .video import describe
 
 PART_FRAMES = 300
 
@@ -52,11 +53,17 @@ def draw(letters: Lettering, scene, n: int, look: Look | None = None):
     return letters.draw(picture, n, look or scene.look, getattr(scene, "over", None))
 
 
+def follow(letters: Lettering, scene, n: int, look: Look | None = None):
+    """Take note of frame n without drawing it."""
+    n %= frame_count(scene)
+    letters.follow(scene.frame(n), n, look or scene.look)
+
+
 def warm_up(letters, scene, n, frames=RUN_UP):
     """Bring the letters to the state they would have at frame n had the film run from the start."""
     letters.reset()
     for k in range(n - frames, n):
-        draw(letters, scene, k)
+        follow(letters, scene, k)
 
 
 def still(scene, sec, out, font=None, cell=None, raw=None) -> Path:
@@ -117,14 +124,14 @@ def _encode_part(letters, scene, look, plan, index, path, warm, report):
     if not warm:
         letters.reset()
         for k in range(first - RUN_UP, first):
-            draw(letters, scene, k, look)
-            report(0)
+            follow(letters, scene, k, look)
+            report(0, 1)
     draft = path.with_name(path.stem + ".partial.mp4")
     encoder = _encoder(draft, plan["size"], plan["fps"], look.crf, plan["preset"], plan["threads"])
     try:
         for n in range(first, last):
             encoder.stdin.write(draw(letters, scene, n, look).tobytes())
-            report(1)
+            report(1, 1)
         _, problem = encoder.communicate()
     except (BrokenPipeError, OSError) as error:
         encoder.stdin = None
@@ -157,12 +164,12 @@ def estimate(scene, jobs, frames, font=None, cell=None) -> float:
     for n in range(3, 7):
         draw(letters, scene, n)
     each = (time.perf_counter() - start) / 4
-    each += 0.05 * letters.size[0] * letters.size[1] / (1920 * 1200)  # encoding
-    return each * (frames + RUN_UP * jobs) / (1 + 0.5 * (jobs - 1))  # workers share one graphics card
+    each += 0.06 * letters.size[0] * letters.size[1] / (1920 * 1200)  # encoding
+    return each * (frames + RUN_UP * jobs) / (1 + 0.4 * (jobs - 1))  # workers share one graphics card
 
 
 def default_jobs() -> int:
-    return max(1, min(4, (os.cpu_count() or 2) // 2))
+    return max(1, min(3, (os.cpu_count() or 2) // 2))
 
 
 def _fingerprint(scene, plan) -> str:
@@ -189,7 +196,8 @@ def render(
     parts: pieces to cut the loop into. jobs: how many to render at once.
     progress: called as progress(frames_done, frames_total, seconds_left or None).
     span: (from, to) seconds, for a short excerpt instead of the loop.
-    Run it again with the same arguments to continue after an interruption.
+    Run it again with the same arguments to continue after an interruption. A finished video that
+    came from exactly the same scene and settings is left as it is.
     """
     out = Path(out).absolute()
     if out.suffix.lower() != ".mp4":
@@ -216,6 +224,11 @@ def render(
     }  # fmt: skip
     plan["key"] = _fingerprint(scene, plan)
 
+    if _finished_key(out) == plan["key"]:
+        if progress:
+            progress(last - first, last - first, 0.0)
+        return out  # this very video is already there
+
     folder = out.with_name(out.stem + ".parts")
     folder.mkdir(exist_ok=True)
     plan_file = folder / "plan.json"
@@ -226,7 +239,7 @@ def render(
     todo = [i for i, name in enumerate(names) if not name.exists()]
 
     lengths = [b - a for a, b in plan["bounds"]]
-    meter = _Meter(sum(lengths), sum(lengths) - sum(lengths[i] for i in todo), progress)
+    meter = _Meter(sum(lengths), sum(lengths) - sum(lengths[i] for i in todo), RUN_UP * min(jobs, len(todo)), progress)
     if todo and jobs == 1:
         letters, before = Lettering(plan["size"], cell, font), None
         for i in todo:
@@ -234,7 +247,7 @@ def render(
             before = i
     elif todo:
         _run_workers(folder, plan, todo, jobs, meter)
-    _join(names, out, last - first)
+    _join(names, out, last - first, scene, plan["key"])
     if not keep_parts:
         _clear(folder)
         with _ignore_os_errors():
@@ -266,11 +279,21 @@ def _clear(folder):
                 file.unlink()
 
 
-def _join(names, out, frames):
+def _finished_key(path):
+    """The fingerprint a finished video carries in its comment, or None."""
+    if not path.is_file():
+        return None
+    match = re.search(r"glyphflight:([0-9a-f]{64})", describe(path))
+    return match and match[1]
+
+
+def _join(names, out, frames, scene, key):
     listing = names[0].parent / "parts.txt"
     listing.write_text("".join(f"file '{name.name}'\n" for name in names), encoding="utf-8")
     draft = out.with_name(out.stem + ".partial.mp4")
-    ffmpeg.run(["-y", "-f", "concat", "-i", listing, "-c", "copy", "-movflags", "+faststart", draft], "Joining parts")
+    notes = ["-metadata", f"title={scene.name}", "-metadata", f"copyright={scene.credit}"]
+    notes += ["-metadata", f"comment=glyphflight:{key}"]
+    ffmpeg.run(["-y", "-f", "concat", "-i", listing, "-c", "copy", *notes, "-movflags", "+faststart", draft], "Joining parts")
     found = count_frames(draft)
     if found != frames:
         draft.unlink()
@@ -282,16 +305,17 @@ def _join(names, out, frames):
 
 
 class _Meter:
-    """Counts frames and estimates the time left from the speed so far."""
+    """Counts frames and estimates the time left. Run-up frames are work too, though nobody sees them."""
 
-    def __init__(self, total, done, callback):
+    def __init__(self, total, done, run_up, callback):
         self.total, self.done, self.callback = total, done, callback
-        self.fresh, self.start, self.last = 0, time.monotonic(), 0.0
+        self.work, self.worked = total - done + run_up, 0
+        self.start, self.last = time.monotonic(), 0.0
         self.show()
 
-    def frame(self, count=1):
+    def frame(self, count=1, work=1):
         self.done += count
-        self.fresh += count
+        self.worked += work
         self.show()
 
     def show(self, force=False):
@@ -299,7 +323,8 @@ class _Meter:
         if not self.callback or (not force and now - self.last < 0.5):
             return
         self.last = now
-        left = (now - self.start) / self.fresh * (self.total - self.done) if self.fresh > 10 else None
+        ahead = max(self.work - self.worked, self.total - self.done)
+        left = (now - self.start) / self.worked * ahead if self.worked > 20 else None
         self.callback(self.done, self.total, left)
 
     def finish(self):
@@ -365,7 +390,7 @@ def _run_workers(folder, plan, todo, jobs, meter):
                 meter.show()
                 continue
             if "frames" in event:
-                meter.frame(event["frames"])
+                meter.frame(event["frames"], event["work"])
             elif "finished" in event:
                 busy[index] = assign(index)
             elif "error" in event:
@@ -403,20 +428,23 @@ def _worker(folder):
             scene.loop, scene.fps = plan["frames"] / plan["fps"], plan["fps"]
         look = Look.from_dict(plan["look"])
         letters = Lettering(plan["size"], plan["cell"], plan["font"])
-        before, pending = None, [0, time.monotonic()]
+        before, pending = None, [0, 0, time.monotonic()]
 
-        def report(count):
+        def report(count, work):
             pending[0] += count
-            if time.monotonic() - pending[1] > 0.5:
-                say(frames=pending[0])
-                pending[:] = [0, time.monotonic()]
+            pending[1] += work
+            if time.monotonic() - pending[2] > 0.5:
+                flush()
+
+        def flush():
+            say(frames=pending[0], work=pending[1])
+            pending[:] = [0, 0, time.monotonic()]
 
         for line in sys.stdin:
             part = int(line)
             _encode_part(letters, scene, look, plan, part, folder / f"part-{part:03d}.mp4", before == part - 1, report)
             before = part
-            say(frames=pending[0])
-            pending[0] = 0
+            flush()
             say(finished=part)
     except (GlyphflightError, MemoryError) as error:
         say(error=str(error) or "Out of memory. Try --jobs 1.")

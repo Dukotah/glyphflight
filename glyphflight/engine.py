@@ -28,7 +28,7 @@ DEFAULT_FONT = Path(__file__).parent / "fonts" / "DejaVuSansMono-Bold.ttf"
 # Every letter forgets its past once in this many frames, each on its own turn. Two renders that
 # start at different places therefore agree on every letter once they have run this long.
 FORGET = 75
-RUN_UP = 90
+RUN_UP = FORGET
 FULL_INK = 0.4515
 
 
@@ -368,6 +368,14 @@ class Lettering:
         it survives in bright areas, decides its shape and its colour.
         """
         look = look or Look()
+        letters, half, detail = self._choose(rgb, n, look)
+        return self._paint(letters, half, detail, look, over)
+
+    def follow(self, rgb, n, look=None):
+        """Like `draw`, but only remember the letters. Much cheaper; used to run up to a frame."""
+        self._choose(rgb, n, look or Look())
+
+    def _choose(self, rgb, n, look):
         cols, rows = self.cols, self.rows
         sx, sy = self.sub
         rgb = self._fit(rgb)
@@ -411,6 +419,11 @@ class Lettering:
             fresh = np.where(vacant, 0, np.where(smooth, toned, best))
             letters = np.where((self.turn + n) % FORGET == 0, fresh, letters)
         self.previous = letters
+        return letters, half, detail
+
+    def _paint(self, letters, half, detail, look, over):
+        cols, rows = self.cols, self.rows
+        sx, sy = self.sub
 
         # Colour: between the average and the brightest spot of each cell.
         average = cv2.resize(half, (cols, rows), interpolation=cv2.INTER_AREA)

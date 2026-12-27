@@ -22,9 +22,15 @@ def test_render_check_and_resume(rings, tmp_path):
     parts = sorted((out.parent / "it's rings.parts").glob("part-*.mp4"))
     kept, whole = parts[0].stat().st_mtime_ns, _pixels(out)
     parts[1].unlink()
+    out.unlink()
     render.render(film, out, parts=3, jobs=1, keep_parts=True)
     assert parts[0].stat().st_mtime_ns == kept
     assert np.array_equal(whole, _pixels(out))
+
+    # Nothing changed: the finished video is left alone.
+    made = out.stat().st_mtime_ns
+    render.render(film, out, parts=3, jobs=1)
+    assert out.stat().st_mtime_ns == made
 
     # Another look: old parts are not reused, and the parts folder goes away at the end.
     film.look.sharp = 0.2

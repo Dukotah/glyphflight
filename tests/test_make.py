@@ -55,6 +55,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(install, "_lively_program", lambda: "Lively.exe")
     monkeypatch.setenv("GLYPHFLIGHT_LIVELY", str(tmp_path / "library"))
     monkeypatch.setenv("GLYPHFLIGHT_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(render, "RUN_UP", 2)  # exact joins are tested elsewhere
     seen.home = tmp_path / "home"
     return seen
 
@@ -79,7 +80,9 @@ def test_words_to_wallpaper(world, capsys):
 
     # The same words again: no new search, and edits to the recipe survive.
     (folder / "recipe.toml").write_text((folder / "recipe.toml").read_text(encoding="utf-8") + "# mine\n", encoding="utf-8")
+    made = video.stat().st_mtime_ns
     assert cli.main(["make", words, *FAST, "--install"]) == 0
+    assert video.stat().st_mtime_ns == made  # nothing changed, so nothing is rendered again
     assert len(world.searches) == 1 and "# mine" in (folder / "recipe.toml").read_text(encoding="utf-8")
     assert world.started and world.started[0][1] == "setwp"
 
