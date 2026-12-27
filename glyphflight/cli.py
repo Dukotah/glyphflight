@@ -43,15 +43,18 @@ class Bar:
     """A progress line in a terminal, or a line now and then in a log file."""
 
     def __init__(self):
-        self.live, self.last, self.start = sys.stdout.isatty(), 0.0, time.monotonic()
+        self.live, self.last, self.ended = sys.stdout.isatty(), 0.0, False
 
     def __call__(self, done, total, left):
         ended = done >= total
+        if ended and self.ended:
+            return
+        self.ended = ended
         if not self.live and not ended and time.monotonic() - self.last < 15:
             return
         self.last = time.monotonic()
         share = done / total
-        left_text = f"about {clock(left)} left" if left is not None and not ended else ("joining" if ended else "starting")
+        left_text = f"about {clock(left)} left" if left is not None and not ended else ("putting it together" if ended else "starting")
         text = f"{share:5.0%}  {done}/{total} frames  {left_text}"
         if self.live:
             bar = "#" * int(share * 24)
