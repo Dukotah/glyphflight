@@ -197,3 +197,13 @@ def test_tall_figures_keep_their_heads():
     assert low < 0.5
     marked = suggest(tall, {"title": "x", "aim": [0.5, 0.8]})["camera"]
     assert min(stop["y"] for stop in marked) > 0.6
+
+
+def test_a_round_thing_in_a_tall_picture_is_centred():
+    from types import SimpleNamespace
+
+    box = (0.05, 0.4, 0.95, 0.61)  # 270 by 273 pixels
+    a = SimpleNamespace(picture=np.zeros((1300, 300, 3)), land=False, subject_box=box, focus=[(0.5, 0.5, 1.0)], crop=(0, 0, 1, 1))
+    assert all(abs(stop["y"] - 0.505) < 0.03 for stop in animate._path(a, True))
+    a.subject_box = (0.3, 0.1, 0.7, 0.9)  # somebody standing: the head stays in view
+    assert all(stop["y"] < 0.4 for stop in animate._path(a, True))

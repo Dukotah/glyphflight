@@ -220,19 +220,35 @@
   ]
  },
  {
-  "name": "valkyries",
-  "title": "Valkyries",
-  "desc": "The Ride of the Valkyrs: golden riders and red capes surge across a storm, with rare soft lightning.",
-  "credit": "John Charles Dollman, The Ride of the Valkyrs, published 1909, public domain, via Wikimedia Commons",
-  "thumb": 0,
+  "name": "valkyries2",
+  "title": "Vendel Helmet",
+  "desc": "A real 7th-century warrior's helmet from Vendel, Sweden, awake under the northern lights, with a valkyrie riding past in the glow.",
+  "credit": "Helmet photo: Christer Åhlin / Statens historiska museum, CC BY 2.5. Rider: P. N. Arbo, 1869, public domain. Mail photo: sebilden, CC BY 2.0. Changed: cut out, recoloured, animated and converted to letters.",
+  "thumb": 39,
   "sources": [
    {
-    "title": "The Ride of the Valkyrs",
-    "author": "John Charles Dollman (1851-1934)",
-    "year": "published 1909",
+    "title": "Vendel I helmet, photograph 310493",
+    "author": "Christer Åhlin / Statens historiska museum (Swedish History Museum)",
+    "year": "helmet 7th century, photograph 2007",
+    "license": "CC BY 2.5",
+    "license_url": "https://creativecommons.org/licenses/by/2.5/",
+    "page": "https://commons.wikimedia.org/wiki/File:Vendel_I_helmet_310493.jpg"
+   },
+   {
+    "title": "Valkyrien",
+    "author": "Peter Nicolai Arbo (1831-1892)",
+    "year": "1869",
     "license": "Public domain",
     "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:The_Ride_of_the_Valkyrs.jpg"
+    "page": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Valkyrjen_-_Nasjonalmuseet_-_NG.M.00259.jpg"
+   },
+   {
+    "title": "Viking helmets (photograph of a modern replica; only its mail curtain is used)",
+    "author": "sebilden (Flickr)",
+    "year": "2022",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/81677556@N00/52330891276"
    }
   ]
  },

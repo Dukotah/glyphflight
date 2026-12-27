@@ -171,6 +171,8 @@ def _path(a, split, aim=None):
     others = [p for p in a.focus[1:]]
     second = np.array(max(others, key=lambda p: p[2] * (0.35 + np.hypot(p[0] - first[0], (p[1] - first[1]) / ratio)))[:2]) if others else first
 
+    upright = not split or (a.subject_box[3] - a.subject_box[1]) * H > 1.25 * (a.subject_box[2] - a.subject_box[0]) * W
+
     def stop(at, towards, pull, zoom):
         view = cover / zoom
         middle = (low + high) / 2
@@ -182,7 +184,7 @@ def _path(a, split, aim=None):
         centre = np.clip(centre, first - view * 0.36, first + view * 0.36)  # the best part never leaves
         if aim is not None:
             centre = np.clip(centre, first - view * [0.2, 0.12], first + view * [0.2, 0.16])
-        elif not land and high[1] - low[1] > view[1]:
+        elif not land and high[1] - low[1] > view[1] and upright:
             # Taller than the screen: what stands upright has its face at the top, and that must not be cut off.
             centre[1] = min(centre[1], low[1] + view[1] * 0.5 + 0.12 * (high[1] - low[1] - view[1]))
         return dict(at=at, x=round(float(centre[0]), 3), y=round(float(centre[1]), 3), zoom=round(float(zoom), 3))
