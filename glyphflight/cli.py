@@ -311,10 +311,16 @@ def _from_words(words, folder, args):
         raise GlyphflightError(f"--pick {first}: there are only {len(arts)} results. Choose a lower number.")
     mood = args.mood or list(prompt.moods) or None
     attempts = arts[first - 1 :][: 1 if args.pick else TRIES]
-    for number, art in enumerate(attempts, first):
+    if not args.pick:  # a wrong picture costs minutes of rendering: better to say so now
+        attempts = [art for art in arts if find.shows(art, prompt)][:TRIES]
+        if not attempts:
+            raise GlyphflightError(
+                f"Nothing free was found that really shows '{prompt.subject}'. The nearest is: {_describe(arts[0])}\n"
+                f'To use it anyway: glyphflight "{words}" --pick 1. Or use your own picture: glyphflight my-picture.jpg'
+            )
+    for art in attempts:
+        number = arts.index(art) + 1
         say(f"Picture {number} of {len(arts)}: {_describe(art)}")
-        if not find.shows(art, prompt):
-            say(f"Nothing free was found that is clearly '{prompt.subject}'; this is the nearest. Your own picture may do better.")
         try:
             file = find.fetch(art)
             facts = {

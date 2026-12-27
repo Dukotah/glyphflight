@@ -1569,11 +1569,18 @@ def hints(art: Art) -> dict:
     return _hints.get(art.id, {})
 
 
+# Words that say little without the word before them.
+_VAGUE = frozenset(_stem(w) for w in "machine game room car engine tool board player station shop building man woman field show party table box set".split())
+
+
 def shows(art: Art, prompt: Prompt) -> bool:
     """Whether the main thing asked for is named anywhere in what is known about the picture."""
     if on_shelf(art) or not prompt.terms:
         return True
     names = set(_gist(" ".join((art.title, art.text, art.artist))))
+    thing = _gist(prompt.subject)
+    if len(thing) > 1 and thing[-1] in _VAGUE:  # any machine is not a pinball machine
+        return set(thing[-2:]) <= names
     wanted = {w for t in prompt.terms[:5] for w in _gist(t)[-1:]}
     return bool(names & wanted) or any(w in names for w in _gist(prompt.artist))
 

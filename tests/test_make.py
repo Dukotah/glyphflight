@@ -137,3 +137,12 @@ def test_missing_file_is_said_plainly(world, capsys):
     assert "There is no file dragon.jpg" in capsys.readouterr().err
     with pytest.raises(GlyphflightError):
         cli.main(["--debug", "dragon.jpg"])
+
+
+def test_a_wrong_picture_is_not_rendered(world, capsys):
+    """Dragons are no pinball machine: say so at once, and still let people insist."""
+    assert cli.main(["pinball machine", *FAST]) == 1
+    error = capsys.readouterr().err
+    assert not world.fetched and "really shows 'pinball machine'" in error and "--pick 1" in error
+    assert cli.main(["pinball machine", "--pick", "1", "--preview", *FAST]) == 0
+    assert world.fetched == ["t1"]

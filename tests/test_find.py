@@ -594,3 +594,19 @@ def test_a_painters_name_alone_gives_their_pictures(name):
     works = find.from_shelf(p)[0]
     assert works and all(find._by(a, p) for a in works)
     assert name != "van gogh" or works[0].title == "Starry Night"
+
+
+@pytest.mark.parametrize(("words", "title", "good"), [
+    ("pinball machine", "A tyre-expanding machine", False),
+    ("pinball machine", "Pinball machine in a cafe", True),
+    ("racing car", "The funeral car of Napoleon", False),
+    ("sailing ship", "A ship at sea", True),
+])
+def test_a_vague_word_alone_is_not_enough(words, title, good):
+    a = find.Art(id="x", source="museum", title=title, artist="", year="", license="CC0", license_url="", page="", image_url="", width=9, height=9, thumb_url="", credit="")
+    assert find.shows(a, find.parse_prompt(words)) is good
+
+
+@pytest.mark.parametrize(("words", "title"), [("raven", "crow"), ("steam train at night", "locomotive"), ("motorcycle", "motorcycle"), ("sailboat at sunset", "Ships")])
+def test_the_first_choice_shows_the_thing_itself(words, title):
+    assert title in find.from_shelf(find.parse_prompt(words))[0][0].title
