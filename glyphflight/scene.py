@@ -116,9 +116,21 @@ def write_recipe(recipe: dict, path) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     draft = path.with_name(path.name + ".tmp")
-    draft.write_text(to_toml(recipe), encoding="utf-8")
+    draft.write_text(_readable(recipe), encoding="utf-8")
     os.replace(draft, path)
     return path
+
+
+def _readable(recipe: dict) -> str:
+    """The recipe with a comment on each choice; plain TOML if commenting would change what it says."""
+    plain = to_toml(recipe)
+    try:
+        from .animate import explain
+
+        text = explain(recipe)
+        return text if tomllib.loads(text) == tomllib.loads(plain) else plain
+    except Exception:  # a comment is never worth losing the recipe for
+        return plain
 
 
 def settle(recipe: dict) -> dict:

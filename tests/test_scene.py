@@ -58,3 +58,20 @@ def test_prototype_style_scene(tmp_path, has_gpu):
     old = scene.load(tmp_path / "old.py", (960, 600))
     assert (old.name, old.loop, old.look.sharp, old.look.crf) == ("old", 5, 2.0, 22)
     assert old.frame(3).shape == (1200, 1920, 3) and np.array_equal(old.frame(3), old.frame(3))
+
+
+def test_saved_recipe_keeps_its_comments_and_values(tmp_path):
+    import glob
+    import os
+    try:
+        import tomllib
+    except ImportError:
+        import tomli as tomllib
+    from glyphflight import scene
+
+    source = sorted(glob.glob(os.path.join(os.path.dirname(scene.__file__), "recipes", "*.toml")))[0]
+    with open(source, "rb") as f:
+        recipe = tomllib.load(f)
+    text = scene.write_recipe(recipe, tmp_path / "recipe.toml").read_text(encoding="utf-8")
+    assert tomllib.loads(text) == recipe
+    assert "#" in text
