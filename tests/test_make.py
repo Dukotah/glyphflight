@@ -68,7 +68,7 @@ def test_words_to_wallpaper(world, capsys):
     text = capsys.readouterr().out
     folder = world.home / "a-dragon-in-a-storm-at-night"
     video = folder / f"{folder.name}.mp4"
-    assert world.fetched == ["t1", "t2"] and "dragon" in world.searches[0] and "night" not in world.searches[0]
+    assert world.fetched == ["t1", "t2"] and world.searches == [words]
     assert "museum is closed" in text and "Dragon 2 (Some One, 1801)  [CC0" in text
     assert text.index("First look") < text.index("This will take roughly") < text.index("Done in")
     assert (folder / "still.png").exists() and render.check(video, 75).ok

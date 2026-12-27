@@ -234,7 +234,7 @@ def _from_words(words, folder, args):
 
     prompt = find.parse_prompt(words)
     say(f"Looking for '{prompt.subject}' in free art collections...")
-    arts = find.search(prompt.subject, max(12, args.pick or 0))
+    arts = find.search(words, max(12, args.pick or 0))
     if not arts:
         raise GlyphflightError(_nothing_found(prompt))
     first = args.pick or 1
@@ -260,7 +260,7 @@ def _from_words(words, folder, args):
             say(f"That one did not work ({reason})." + ("" if art is attempts[-1] else " Trying the next."))
             continue
         if len(arts) > 1:
-            say(f"For another picture: --pick 1 to {len(arts)}. To see them all: glyphflight search \"{prompt.subject}\" --sheet results.jpg")
+            say(f"For another picture: --pick 1 to {len(arts)}. To see them all: glyphflight search \"{words}\" --sheet results.jpg")
         return recipe, scene
     raise GlyphflightError(
         f"None of the pictures for '{prompt.subject}' could be used. Try again in a minute, use other words, "
