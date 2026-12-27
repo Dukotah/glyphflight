@@ -40,7 +40,7 @@ glyphflight = "glyphflight.cli:main"
 packages = ["glyphflight"]
 
 [tool.setuptools.package-data]
-glyphflight = ["fonts/*", "recipes/*"]
+glyphflight = ["fonts/*", "recipes/*", "shelf.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

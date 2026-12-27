@@ -18,6 +18,7 @@ HTTP proxies are not used.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import html
 import http.client
@@ -1338,8 +1339,16 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
     whole phrase come first, then of its subject, then of near synonyms; the mood
     only breaks ties and never stands in for the subject.
     """
+    out = _search(query, n, sources, 1)
+    if not out and any("time" in r or "arrive" in r for r in _notes):
+        out = _search(query, n, sources, 2.5)      # a slow line: ask again with more patience
+    return out
+
+
+def _search(query: str, n: int, sources: list[str] | None, patience: float) -> list[Art]:
     t0 = time.monotonic()
     prompt, remarks = parse_prompt(query), []
+    _notes.clear()
     asks = _asks(prompt)
     names = list(SOURCES) if sources is None else list(sources)
     bad = [s for s in names if s not in SOURCES]
@@ -1352,7 +1361,7 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
 
     # Ask every source at once. As each answers, rank its finds on words and start
     # fetching thumbnails of the best, so one slow source does not hold up the rest.
-    end, by_api = t0 + SEARCH_BUDGET, t0 + API_BUDGET
+    end, by_api = t0 + SEARCH_BUDGET * patience, t0 + API_BUDGET * patience
     last = end + SLOW_EXTRA
     pool = ThreadPoolExecutor(len(names) + 28)
     asked = {pool.submit(SOURCES[s], asks, by_api - 0.3): s for s in names}
@@ -1419,7 +1428,74 @@ def search(query: str, n: int = 12, sources: list[str] | None = None) -> list[Ar
     _notes[:] = remarks
     for r in remarks:
         log.info("%s", r)
+    if sources is None:
+        out = _with_shelf(out, prompt)
     return out[:n]
+
+
+def _with_shelf(found: list[Art], prompt: Prompt) -> list[Art]:
+    """Put the hand-picked pictures first, unless the search found the fuller phrase in a title."""
+    picked, covers = from_shelf(prompt)
+    ids = {a.id for a in picked}
+    found = [a for a in found if a.id not in ids]
+    if covers >= 1:
+        return picked + found
+    want = set(_gist(prompt.subject))
+    exact = [a for a in found if want <= set(_words(a.title)) and a.score > 0.35]
+    return exact + picked + [a for a in found if a not in exact]
+
+
+# ---------------------------------------------------------------- the shelf
+
+# Pictures chosen by eye for the subjects people ask for most. Museums' own search engines
+# often answer "wolf" with a man called Wolf; these are what a person would have picked.
+
+
+@functools.lru_cache(maxsize=1)
+def _shelf() -> tuple:
+    """((keys, Art), ...) from shelf.json; each key is a set of word stems."""
+    path = Path(__file__).with_name("shelf.json")
+    if not path.is_file():
+        return ()
+    rows = []
+    for row in json.loads(path.read_text(encoding="utf-8")):
+        art = Art(**{k: v for k, v in row.items() if k != "for"})
+        rows.append((tuple(frozenset(_gist(name)) for name in row["for"]), art))
+    return tuple(rows)
+
+
+def _gist(text) -> list[str]:
+    """The words of a phrase that carry meaning, as stems."""
+    return [w for w in _words(text) if w not in _STOP and w not in _JOIN and w not in _FILLER]
+
+
+def from_shelf(p: Prompt) -> tuple[list[Art], float]:
+    """Hand-picked pictures for a prompt, best first, and how much of the subject they cover (0..1)."""
+    subject, said = _gist(p.subject), set(_gist(p.original))
+    if not said or p.artist and p.subject in p.artist:
+        return [], 0.0
+    # The thing itself is the last word before anything joined to it: a "great white shark" on a beach.
+    first = []
+    for w in _plain(p.subject).split():
+        if first and (w in _JOIN or w == "of" or _verb(w)):
+            break
+        first.append(w)
+    whole = "of" in p.subject.split()
+    head = (_gist(" ".join(first)) or subject or [""])[-1]
+    moods = {_stem(w) for w in _MOOD}
+    must = set(subject) - moods or set(subject)
+    found = []
+    for i, (keys, art) in enumerate(_shelf()):
+        if p.artist and not _by(art, p):
+            continue
+        fits = [k for k in keys if k <= said and (must <= k or head in k and not whole)]
+        if fits:
+            key = max(fits, key=len)
+            found.append((-len(key), i, len(key & must) / max(1, len(must)), art))
+    found.sort(key=lambda f: f[:2])
+    if not found:
+        return [], 0.0
+    return [replace(art, score=round(1 - 0.01 * n, 2)) for n, (*_x, art) in enumerate(found)], found[0][2]
 
 
 # ---------------------------------------------------------------- output

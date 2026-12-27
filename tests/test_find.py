@@ -490,3 +490,48 @@ def test_live_search_and_fetch(tmp_path):
     assert len(arts) >= 6
     assert Image.open(find.fetch(arts[0], 1500)).width > 700
     assert find.contact_sheet(arts, tmp_path / "s.jpg").stat().st_size > 50_000
+
+
+# ---------------------------------------------------------------- the shelf
+
+
+@pytest.fixture
+def shelf(monkeypatch):
+    def row(name, *keys, artist=""):
+        return tuple(frozenset(find._gist(k)) for k in keys), art(id=name, title=name, artist=artist)
+    rows = (row("wolf", "wolf"), row("wave", "great wave", artist="Katsushika Hokusai"), row("starry", "starry night"),
+            row("shipwreck", "ship storm"), row("ship", "ship"), row("stgeorge", "knight dragon"), row("babel", "tower of babel"),
+            row("dragon", "dragon"), row("shark", "shark"), row("moon", "moon"))
+    monkeypatch.setattr(find, "_shelf", lambda: rows)
+
+
+@pytest.mark.parametrize("words, first", [
+    ("a wolf howling at the moon", "wolf"), ("wolves in the snow", "wolf"), ("the great wave", "wave"),
+    ("starry night", "starry"), ("a ship in a storm", "shipwreck"), ("a pirate ship", "ship"), ("tower of babel", "babel"),
+    ("a knight fighting a dragon", "stgeorge"), ("great white shark", "shark"), ("a dragon in a storm at night", "dragon"),
+    ("show me a cool picture of the moon", "moon"), ("the great wave by hokusai", "wave"),
+])
+def test_shelf_answers_common_wishes(shelf, words, first):
+    assert find.from_shelf(find.parse_prompt(words))[0][0].id == first
+
+
+@pytest.mark.parametrize("words", ["dragon fruit", "a tower", "hokusai", "a teapot", "a wave by monet", "ship of theseus", ""])
+def test_shelf_stays_out_of_the_way(shelf, words):
+    assert find.from_shelf(find.parse_prompt(words))[0] == []
+
+
+def test_shelf_goes_first_but_a_fuller_match_beats_a_partial_one(shelf):
+    live = [art(id="a", title="A pirate ship at anchor", score=0.6), art(id="b", title="A ship", score=0.7)]
+    assert [a.id for a in find._with_shelf(live, find.parse_prompt("pirate ship"))] == ["a", "ship", "b"]
+    assert [a.id for a in find._with_shelf(live, find.parse_prompt("ship"))][0] == "ship"
+
+
+def test_a_slow_line_gets_a_second_more_patient_try(monkeypatch):
+    tries = []
+
+    def once(query, n, sources, patience):
+        tries.append(patience)
+        find._notes[:] = ["met: skipped, no reply in time"] if patience == 1 else []
+        return [] if patience == 1 else [art()]
+    monkeypatch.setattr(find, "_search", once)
+    assert find.search("angel") and tries == [1, 2.5]
