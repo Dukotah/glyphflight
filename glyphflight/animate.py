@@ -157,14 +157,15 @@ def _path(a, split):
         view = cover / zoom
         middle = (low + high) / 2
         want = middle + (towards - middle) * pull
-        spare = 0.04 * (high - low)  # this much of the subject may leave the frame
+        spare = 0.02 * (high - low)  # this much of the subject may leave the frame
         a0, a1 = high - view / 2 - spare, low + view / 2 + spare
         fits = a0 <= a1
         centre = np.where(fits, np.clip(want, np.minimum(a0, a1), np.maximum(a0, a1)), np.clip(first * 0.7 + want * 0.3, np.minimum(a0, a1), np.maximum(a0, a1)))
         centre = np.clip(centre, first - view * 0.36, first + view * 0.36)  # the best part never leaves
         return dict(at=at, x=round(float(centre[0]), 3), y=round(float(centre[1]), 3), zoom=round(float(zoom), 3))
 
-    return [stop(0.0, first, 0.15, far), stop(0.27, first, 0.6, far * 1.10), stop(0.52, second, 0.2, far), stop(0.77, second, 0.6, far * 1.07)]
+    near = 1.10 if land or not split else 1.06
+    return [stop(0.0, first, 0.15, far), stop(0.27, first, 0.6, far * near), stop(0.52, second, 0.2, far), stop(0.77, second, 0.6, far * (0.3 + 0.7 * near))]
 
 
 # ---------------------------------------------------------------- painting

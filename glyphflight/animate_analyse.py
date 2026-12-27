@@ -330,6 +330,9 @@ def find_sky(features, texture):
 def refine_sky(features, sky):
     """Let the colours decide: what looks like the top strip is sky, what looks like the bottom strip is land."""
     h, w, _ = features.shape
+    inside = features[sky > 0.5]
+    if len(inside) == 0 or np.ptp(np.percentile(inside, (10, 90), axis=0), axis=0).max() < 1:  # one flat colour: nothing to refine, and grabCut crawls on it
+        return sky
     soft = blur(features, 0.012 * max(h, w))
     low = soft.min((0, 1))
     as8 = ((soft - low) / (np.ptp(soft, axis=(0, 1)).max() + 1e-6) * 255).astype("u1")
