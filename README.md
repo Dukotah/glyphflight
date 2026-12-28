@@ -77,6 +77,8 @@ For full control, write a Python scene: `frame(n)` returns a picture and Glyphfl
 - Know a free picture that beats the one you got? [Suggest it](https://github.com/Dukotah/glyphflight/issues/new/choose). Better art for robot, tornado, wizard, lobster and Mars is wanted most.
 - To work on the code: clone the repository, `pip install -e ".[dev]"`, then `pytest`.
 
+Want still art, a README banner or a text diagram instead? See [ASCII Art Toolbox](https://github.com/Dukotah/ascii-art-toolbox), which AI agents can use too.
+
 ## Licences
 
 The code is MIT. The bundled font is DejaVu Sans Mono Bold ([licence](glyphflight/fonts/LICENSE-DejaVu.txt)). Search only returns works marked public domain, CC0 or CC BY by their source. If you share a CC BY piece, keep the credit file with it. Sources for every gallery piece are in [`docs/gallery.json`](docs/gallery.json).
